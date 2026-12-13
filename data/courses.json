@@ -776,7 +776,7 @@
           "handicap": 7,
           "description": "A long 260-yard par 3, the 7th-hardest hole on the card. Long irons and hybrids get tested here.",
           "description_status": "scorecard-draft",
-          "needs_check": true
+          "needs_check": false
         },
         {
           "number": 6,
@@ -857,7 +857,7 @@
           "handicap": 2,
           "description": "A brute of a par 4 that plays almost like a par 5, sometimes called a 'par 4.5'.",
           "description_status": "layout-based",
-          "needs_check": true
+          "needs_check": false
         },
         {
           "number": 15,
