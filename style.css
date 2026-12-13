@@ -136,3 +136,4 @@ table.score td.empty { color: #9aa69f; font-style: italic; }
 .modal h3 { margin-bottom: 8px; }
 .modal p { margin: 8px 0; font-size: 15px; }
 .modal-btns { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+.copybox { width: 100%; padding: 11px 12px; border: 2px solid var(--green); border-radius: 999px; font-size: 14px; }

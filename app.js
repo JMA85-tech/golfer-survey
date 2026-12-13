@@ -441,7 +441,14 @@
     document.getElementById("sh-mail").href = "mailto:?subject=" + encodeURIComponent("My Dream 18 in " + REGION) + "&body=" + encodeURIComponent(body);
     document.getElementById("sh-copy").onclick = async () => {
       try { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); }
-      catch (e) { prompt("Copy this link:", url); }
+      catch (e) {
+        // Clipboard blocked: show the link in a selectable box instead of prompt()
+        const box = document.createElement("input");
+        box.value = url; box.readOnly = true; box.className = "copybox";
+        document.getElementById("sh-copy").replaceWith(box);
+        box.focus(); box.select();
+        toast("Select the link to copy it");
+      }
     };
     document.getElementById("sh-img").onclick = async () => {
       const blob = await drawCard(rows, par, yds);
