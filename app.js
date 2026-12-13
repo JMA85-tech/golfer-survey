@@ -1,0 +1,412 @@
+/* Golfer Survey: Dream 18 prototype.
+   All votes live in localStorage until the database is connected. */
+(() => {
+  "use strict";
+
+  const SITE = "https://www.golfer-survey.com/";
+  const KEY = "gs_dream18_v1";
+  const REGION = "Palm Beach County";
+  const app = document.getElementById("app");
+  const nav = document.getElementById("topnav");
+
+  let COURSES = [];
+  let S = load();
+
+  // ---------- storage ----------
+  function blank() {
+    return { user: null, area: "county", access: "public", mode: "course", curHole: 1,
+             favs: {}, ratings: {}, flags: {}, submittedAt: null };
+  }
+  function load() {
+    try { return Object.assign(blank(), JSON.parse(localStorage.getItem(KEY)) || {}); }
+    catch (e) { return blank(); }
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* private mode: keep in memory */ }
+  }
+
+  // ---------- helpers ----------
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const ord = (n) => n + ([11, 12, 13].includes(n % 100) ? "th" : ({ 1: "st", 2: "nd", 3: "rd" }[n % 10] || "th"));
+  const holeName = (n) => n === 1 ? "opening hole" : n === 18 ? "finishing hole" : `${ord(n)} hole`;
+  const courseById = (id) => COURSES.find((c) => c.id === id);
+  const fmt = (n) => n.toLocaleString("en-US");
+  const favCount = () => Object.keys(S.favs).length;
+
+  function visibleCourses() {
+    return COURSES.filter((c) => S.access === "both" || c.access === S.access);
+  }
+  function toast(msg) {
+    const t = document.createElement("div");
+    t.className = "toast"; t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 2600);
+  }
+  function setFav(n, courseId) {
+    const prev = S.favs[n];
+    if (prev === courseId) { delete S.favs[n]; save(); return; }
+    S.favs[n] = courseId;
+    delete S.ratings[`${courseId}-${n}`];
+    delete S.flags[courseId]; // picking a favorite means the course isn't "none/dog/never"
+    save();
+    if (prev && prev !== courseId) toast(`Replaced ${courseById(prev).name} as your favorite #${n}`);
+  }
+  function progressHtml() {
+    const n = favCount();
+    return `<div class="progress"><span><b>${n}</b> of 18 holes picked</span>
+      <div class="bar"><span style="width:${(n / 18) * 100}%"></span></div></div>`;
+  }
+
+  // ---------- routing ----------
+  function go(hash) { if (location.hash !== hash) location.hash = hash; else render(); }
+  window.addEventListener("hashchange", render);
+
+  function render() {
+    const route = (location.hash || "#home").slice(1);
+    nav.hidden = !S.user;
+    if (!S.user && route !== "home") return renderHome();
+    window.scrollTo(0, 0);
+    if (route === "setup") return renderSetup();
+    if (route === "vote") return S.mode === "hole" ? renderByHole() : renderByCourse();
+    if (route === "results") return renderResults();
+    return S.user ? renderSetup() : renderHome();
+  }
+
+  // ---------- home / registration ----------
+  function renderHome() {
+    app.innerHTML = `
+      <section class="card hero">
+        <div class="flag" aria-hidden="true">⛳</div>
+        <h1>Build Your Dream 18</h1>
+        <p class="lede">Which course in ${REGION} has the best opening hole? The best par-3 6th? The best finisher?
+        Pick your favorite hole for every number, #1 through #18, then share your Dream 18 and see how it stacks up.</p>
+      </section>
+      <form class="card" id="reg" novalidate>
+        <h2 style="margin-top:0">Join the survey</h2>
+        <label class="field">Name<input name="name" autocomplete="name" required maxlength="60" placeholder="Jason A."></label>
+        <label class="field">Email<input name="email" type="email" autocomplete="email" required maxlength="120" placeholder="you@example.com"></label>
+        <label class="field">Zip code<input name="zip" inputmode="numeric" autocomplete="postal-code" required maxlength="5" placeholder="33480"></label>
+        <p class="error" id="regerr"></p>
+        <button class="btn block" type="submit">Start voting</button>
+        <p class="muted small">We'll only use your email to send your results and new surveys. No spam.</p>
+      </form>`;
+    document.getElementById("reg").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const f = new FormData(e.target);
+      const name = f.get("name").trim(), email = f.get("email").trim(), zip = f.get("zip").trim();
+      const err = document.getElementById("regerr");
+      if (!name) return (err.textContent = "Please enter your name.");
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return (err.textContent = "Please enter a valid email.");
+      if (!/^\d{5}$/.test(zip)) return (err.textContent = "Please enter a 5-digit zip code.");
+      S.user = { name, email, zip, joinedAt: new Date().toISOString() };
+      save();
+      go("#setup");
+    });
+  }
+
+  // ---------- setup ----------
+  function renderSetup() {
+    const areas = [["city", "City"], ["county", "County"], ["state", "State"], ["country", "Country"], ["world", "The World"]];
+    const access = [["public", "Public courses"], ["private", "Private courses"], ["both", "Both"]];
+    app.innerHTML = `
+      <h1>Hi ${esc(S.user.name.split(" ")[0])} 👋</h1>
+      <p class="lede">Set up your ballot.</p>
+      <div class="card">
+        <h3>1. Choose your area</h3>
+        <div class="seg" id="area">${areas.map(([v, l]) =>
+          `<button type="button" data-v="${v}" aria-pressed="${S.area === v}" ${v !== "county" ? "disabled" : ""}>${l}${v !== "county" ? '<span class="soon">soon</span>' : ""}</button>`).join("")}</div>
+        <p class="muted small">Now voting: <b>${REGION}, Florida</b>. More areas are coming.</p>
+      </div>
+      <div class="card">
+        <h3>2. Which courses?</h3>
+        <div class="seg" id="access">${access.map(([v, l]) =>
+          `<button type="button" data-v="${v}" aria-pressed="${S.access === v}">${l}</button>`).join("")}</div>
+        <p class="muted small" id="acc-note"></p>
+      </div>
+      <div class="card">
+        <h3>3. How do you want to vote?</h3>
+        <div class="seg" id="mode">
+          <button type="button" data-v="course" aria-pressed="${S.mode === "course"}">By course</button>
+          <button type="button" data-v="hole" aria-pressed="${S.mode === "hole"}">By hole</button>
+        </div>
+        <p class="muted small" id="mode-note"></p>
+      </div>
+      <button class="btn block" id="startbtn">Let's go</button>`;
+
+    const notes = () => {
+      const n = visibleCourses().length;
+      document.getElementById("acc-note").textContent = n
+        ? `${n} course${n > 1 ? "s" : ""} on the ballot so far.`
+        : "No private courses on the ballot yet. Choose Public or Both.";
+      document.getElementById("startbtn").disabled = !n;
+      document.getElementById("mode-note").textContent = S.mode === "course"
+        ? "Open each course and tick the holes that are your favorite for that number."
+        : "Go hole by hole: compare every course's #1, then #2, and so on.";
+    };
+    const wire = (id, key) => document.getElementById(id).addEventListener("click", (e) => {
+      const b = e.target.closest("button"); if (!b || b.disabled) return;
+      S[key] = b.dataset.v; save();
+      document.querySelectorAll(`#${id} button`).forEach((x) => x.setAttribute("aria-pressed", x === b));
+      notes();
+    });
+    wire("access", "access"); wire("mode", "mode"); notes();
+    document.getElementById("startbtn").addEventListener("click", () => go("#vote"));
+  }
+
+  // ---------- vote: by course ----------
+  function renderByCourse() {
+    const list = visibleCourses();
+    app.innerHTML = `
+      <h1>${S.access === "both" ? "All" : S.access === "public" ? "Public" : "Private"} courses in ${REGION}</h1>
+      <p class="muted">Tap a course to see its 18 holes. Pick one favorite for each hole number across all courses.
+        <a href="#" id="switch">Switch to voting by hole</a></p>
+      ${progressHtml()}
+      <div id="courses">${list.map(courseHtml).join("")}</div>
+      <button class="btn block" id="done">See my Dream 18</button>`;
+    document.getElementById("switch").onclick = (e) => { e.preventDefault(); S.mode = "hole"; save(); render(); };
+    document.getElementById("done").onclick = submit;
+    document.getElementById("courses").addEventListener("change", onCourseChange);
+  }
+
+  function courseHtml(c) {
+    const mine = Object.entries(S.favs).filter(([, id]) => id === c.id).length;
+    const flag = S.flags[c.id];
+    const pill = flag === "never" ? '<span class="pill dim">Never played</span>'
+      : flag === "dog" ? '<span class="pill dim">Dog track</span>'
+      : flag === "none" ? '<span class="pill dim">No top-18 holes</span>'
+      : mine ? `<span class="pill">${mine} pick${mine > 1 ? "s" : ""}</span>` : "";
+    return `
+      <details class="course ${flag === "never" ? "dim-course" : ""}" data-id="${c.id}">
+        <summary><div><h3>${esc(c.name)}</h3>
+          <div class="meta">${esc(c.city)} · Par ${c.par} · ${fmt(c.yards)} yds (${esc(c.tee)} tees)</div></div>
+          <div style="display:flex;gap:8px;align-items:center">${pill}<span class="chev">›</span></div></summary>
+        <div class="course-body">
+          <p class="course-note">${esc(c.course_note)} <i>Architect: ${esc(c.architect)}.</i></p>
+          ${c.holes.map((h) => holeHtml(c, h)).join("")}
+          <div class="flags"><h4>Overall, this course is…</h4>
+            ${flagOpt(c, "none", "Good course, but none of these holes are top 18")}
+            ${flagOpt(c, "dog", "Dog track")}
+            ${flagOpt(c, "never", "Never played it")}
+          </div>
+        </div>
+      </details>`;
+  }
+  function holeHtml(c, h) {
+    const holder = S.favs[h.number];
+    const on = holder === c.id;
+    const other = holder && !on ? `<div class="taken">Your current pick: ${esc(courseById(holder).name)}</div>` : "";
+    return `
+      <div class="hole">
+        <div class="head"><span class="num">#${h.number}</span>${h.yards} yard par ${h.par}
+          <span class="idx">· Index ${h.handicap}</span></div>
+        <p class="desc">${esc(h.description)}${h.description_status === "scorecard-draft" ? '<span class="draft">draft</span>' : ""}</p>
+        <label class="check fav ${on ? "on" : ""}"><input type="checkbox" data-fav="${h.number}" ${on ? "checked" : ""}>
+          <span>Yes. This is my favorite ${holeName(h.number)} in ${REGION}.</span></label>${other}
+      </div>`;
+  }
+  function flagOpt(c, v, label) {
+    const on = S.flags[c.id] === v;
+    return `<label class="check ${on ? "on" : ""}"><input type="checkbox" data-flag="${v}" ${on ? "checked" : ""}><span>${label}</span></label>`;
+  }
+  function onCourseChange(e) {
+    const el = e.target, card = el.closest(".course"), id = card.dataset.id;
+    if (el.dataset.fav) setFav(+el.dataset.fav, id);
+    if (el.dataset.flag) {
+      const v = el.dataset.flag;
+      if (S.flags[id] === v) delete S.flags[id];
+      else {
+        S.flags[id] = v;
+        // any of these three flags means no favorites from this course
+        const removed = Object.keys(S.favs).filter((n) => S.favs[n] === id);
+        removed.forEach((n) => delete S.favs[n]);
+        if (removed.length) toast(`Removed ${removed.length} pick${removed.length > 1 ? "s" : ""} from ${courseById(id).name}`);
+      }
+      save();
+    }
+    // re-render list, keeping open courses open and this one in place
+    const y = card.getBoundingClientRect().top;
+    const openIds = [...document.querySelectorAll(".course[open]")].map((d) => d.dataset.id);
+    renderByCourse();
+    openIds.forEach((oid) => { const d = document.querySelector(`.course[data-id="${oid}"]`); if (d) d.open = true; });
+    const again = document.querySelector(`.course[data-id="${id}"]`);
+    window.scrollBy(0, again.getBoundingClientRect().top - y);
+  }
+
+  // ---------- vote: by hole ----------
+  function renderByHole() {
+    const n = Math.min(18, Math.max(1, S.curHole || 1));
+    const list = visibleCourses().filter((c) => S.flags[c.id] !== "never");
+    app.innerHTML = `
+      <h1>Hole #${n}</h1>
+      <p class="muted">Compare every course's ${holeName(n)}. Tap a title for the description.
+        <a href="#" id="switch">Switch to voting by course</a></p>
+      ${progressHtml()}
+      <div class="holenav">${Array.from({ length: 18 }, (_, i) => i + 1).map((k) =>
+        `<button type="button" data-h="${k}" class="${k === n ? "cur" : S.favs[k] ? "done" : ""}" aria-label="Hole ${k}">${k}</button>`).join("")}</div>
+      <div id="opts">${list.map((c) => optionHtml(c, c.holes[n - 1])).join("")}</div>
+      <div class="stepper">
+        <button class="btn secondary" id="prev" ${n === 1 ? "disabled" : ""}>‹ Hole ${n - 1 || ""}</button>
+        ${n < 18 ? `<button class="btn" id="next">Hole ${n + 1} ›</button>` : `<button class="btn" id="done">See my Dream 18</button>`}
+      </div>`;
+    const move = (k) => { S.curHole = k; save(); renderByHole(); };
+    document.getElementById("switch").onclick = (e) => { e.preventDefault(); S.mode = "course"; save(); render(); };
+    document.querySelector(".holenav").onclick = (e) => { const b = e.target.closest("button"); if (b) move(+b.dataset.h); };
+    document.getElementById("prev").onclick = () => move(n - 1);
+    const nx = document.getElementById("next"); if (nx) nx.onclick = () => move(n + 1);
+    const dn = document.getElementById("done"); if (dn) dn.onclick = submit;
+    document.getElementById("opts").addEventListener("change", (e) => {
+      const el = e.target, id = el.closest(".option").dataset.id, key = `${id}-${n}`;
+      const openIds = [...document.querySelectorAll(".option[open]")].map((d) => d.dataset.id);
+      if (el.dataset.v === "fav") setFav(n, id);
+      else {
+        if (S.ratings[key] === el.dataset.v) delete S.ratings[key];
+        else { S.ratings[key] = el.dataset.v; if (S.favs[n] === id) delete S.favs[n]; }
+        save();
+      }
+      const y = window.scrollY;
+      renderByHole();
+      openIds.forEach((oid) => { const d = document.querySelector(`.option[data-id="${oid}"]`); if (d) d.open = true; });
+      window.scrollTo(0, y);
+    });
+  }
+  function optionHtml(c, h) {
+    const n = h.number, fav = S.favs[n] === c.id, r = S.ratings[`${c.id}-${n}`];
+    const opt = (v, label, on, cls = "") =>
+      `<label class="check ${cls} ${on ? "on" : ""}"><input type="checkbox" data-v="${v}" ${on ? "checked" : ""}><span>${label}</span></label>`;
+    return `
+      <details class="option ${fav ? "picked" : ""}" data-id="${c.id}">
+        <summary><span>${esc(c.name)} <span class="sub">· ${h.yards} yard par ${h.par} · Index ${h.handicap}</span></span>
+          <span>${fav ? "★" : "›"}</span></summary>
+        <div class="inner">
+          <p class="desc">${esc(h.description)}${h.description_status === "scorecard-draft" ? '<span class="draft">draft</span>' : ""}</p>
+          ${opt("fav", `Yes. This is my favorite ${holeName(n)} in ${REGION}.`, fav, "fav")}
+          ${opt("good", "Good hole but not great", r === "good")}
+          ${opt("hate", "I hate this hole", r === "hate")}
+        </div>
+      </details>`;
+  }
+
+  // ---------- results ----------
+  function submit() {
+    if (!favCount()) return toast("Pick at least one favorite hole first.");
+    S.submittedAt = new Date().toISOString(); save();
+    go("#results");
+  }
+  function dream() {
+    return Array.from({ length: 18 }, (_, i) => {
+      const n = i + 1, c = courseById(S.favs[n]);
+      return c ? { n, c, h: c.holes[i] } : { n };
+    });
+  }
+  function renderResults() {
+    const rows = dream(), picked = rows.filter((r) => r.c);
+    const par = picked.reduce((a, r) => a + r.h.par, 0), yds = picked.reduce((a, r) => a + r.h.yards, 0);
+    const counts = {}; picked.forEach((r) => (counts[r.c.name] = (counts[r.c.name] || 0) + 1));
+    const top = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
+    const first = esc(S.user.name.split(" ")[0]);
+    const row = (r) => r.c
+      ? `<tr><td class="n">${r.n}</td><td>${esc(r.c.name)}</td><td class="r">${r.h.yards}</td><td class="r">${r.h.par}</td></tr>`
+      : `<tr><td class="n">${r.n}</td><td class="empty">No pick yet</td><td class="r">–</td><td class="r">–</td></tr>`;
+    const sub = (a, b, label) => {
+      const p = rows.slice(a, b).filter((r) => r.c);
+      return `<tr class="tot"><td></td><td>${label}</td><td class="r">${fmt(p.reduce((s, r) => s + r.h.yards, 0))}</td><td class="r">${p.reduce((s, r) => s + r.h.par, 0)}</td></tr>`;
+    };
+    app.innerHTML = `
+      <h1>${first}'s Dream 18</h1>
+      <p class="lede">${REGION}${favCount() < 18 ? ` · <a href="#vote">${18 - favCount()} hole${18 - favCount() > 1 ? "s" : ""} still to pick</a>` : " · Complete!"}</p>
+      <div class="totals">
+        <div><b>${favCount()}/18</b>holes picked</div>
+        <div><b>${par || "–"}</b>par</div>
+        <div><b>${yds ? fmt(yds) : "–"}</b>yards</div>
+      </div>
+      ${top ? `<p>Most picks: <b>${esc(top[0])}</b> with ${top[1]} hole${top[1] > 1 ? "s" : ""}.</p>` : ""}
+      <table class="score"><thead><tr><th>#</th><th>Course</th><th style="text-align:right">Yds</th><th style="text-align:right">Par</th></tr></thead>
+        <tbody>${rows.slice(0, 9).map(row).join("")}${sub(0, 9, "Out")}${rows.slice(9).map(row).join("")}${sub(9, 18, "In")}</tbody></table>
+
+      <h2>Share your Dream 18</h2>
+      <p class="muted">Challenge your golf buddies to build theirs.</p>
+      <div class="share">
+        <button class="btn" id="sh-native" hidden>Share…</button>
+        <a class="btn" id="sh-fb" target="_blank" rel="noopener">Facebook</a>
+        <a class="btn" id="sh-x" target="_blank" rel="noopener">X</a>
+        <a class="btn" id="sh-mail">Email</a>
+        <button class="btn" id="sh-img">Image for Instagram / TikTok</button>
+        <button class="btn secondary" id="sh-copy">Copy link</button>
+      </div>
+
+      <div class="card">
+        <h3>Community results</h3>
+        <p class="muted" style="margin-bottom:0">Once enough golfers vote, you'll see the community's #1 pick for every hole, the top par 3s, par 5s and more. Share your card to speed it up!</p>
+      </div>
+      <a class="btn secondary block" href="#vote">Change my picks</a>`;
+    wireShare(rows, par, yds);
+  }
+
+  function shareText(par, yds) {
+    return `I just built my Dream 18 from the best holes in ${REGION}${par ? ` (par ${par}, ${fmt(yds)} yards)` : ""}. Which holes would make yours? ⛳`;
+  }
+  function wireShare(rows, par, yds) {
+    const url = SITE + "?utm_source=share";
+    const text = shareText(par, yds);
+    document.getElementById("sh-fb").href = "https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(url);
+    document.getElementById("sh-x").href = "https://twitter.com/intent/tweet?text=" + encodeURIComponent(text) + "&url=" + encodeURIComponent(url);
+    const body = text + "\n\n" + rows.filter((r) => r.c).map((r) => `#${r.n}  ${r.c.name} (${r.h.yards} yd par ${r.h.par})`).join("\n") + "\n\nBuild yours: " + url;
+    document.getElementById("sh-mail").href = "mailto:?subject=" + encodeURIComponent("My Dream 18 in " + REGION) + "&body=" + encodeURIComponent(body);
+    document.getElementById("sh-copy").onclick = async () => {
+      try { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); }
+      catch (e) { prompt("Copy this link:", url); }
+    };
+    document.getElementById("sh-img").onclick = async () => {
+      const blob = await drawCard(rows, par, yds);
+      const file = new File([blob], "my-dream-18.png", { type: "image/png" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file], text: text + " " + url }); return; } catch (e) { if (e.name === "AbortError") return; }
+      }
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = "my-dream-18.png"; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      toast("Image saved: post it to Instagram or TikTok");
+    };
+    const nat = document.getElementById("sh-native");
+    if (navigator.share) {
+      nat.hidden = false;
+      nat.onclick = () => navigator.share({ title: "My Dream 18", text, url }).catch(() => {});
+    }
+  }
+
+  // 1080x1350 share card (Instagram portrait size)
+  function drawCard(rows, par, yds) {
+    const W = 1080, H = 1350, cv = document.createElement("canvas");
+    cv.width = W; cv.height = H;
+    const g = cv.getContext("2d");
+    g.fillStyle = "#1f4d36"; g.fillRect(0, 0, W, H);
+    g.fillStyle = "#eef3ea"; roundRect(g, 50, 230, W - 100, 960, 28); g.fill();
+    g.fillStyle = "#fff"; g.textAlign = "center";
+    g.font = "bold 72px Georgia, serif"; g.fillText(`${S.user.name.split(" ")[0]}'s Dream 18`, W / 2, 120);
+    g.font = "36px -apple-system, Helvetica, Arial, sans-serif"; g.fillStyle = "#d9e8dd";
+    g.fillText(`${REGION}${par ? `  ·  Par ${par}  ·  ${fmt(yds)} yds` : ""}`, W / 2, 180);
+    g.textAlign = "left";
+    const rowH = 50, top = 285;
+    rows.forEach((r, i) => {
+      const y = top + i * rowH + (i >= 9 ? 14 : 0);
+      g.fillStyle = "#1f4d36"; g.font = "bold 32px Georgia, serif"; g.fillText(String(r.n), 90, y);
+      g.font = "30px -apple-system, Helvetica, Arial, sans-serif";
+      if (r.c) {
+        g.fillStyle = "#1c2420"; g.fillText(fit(g, r.c.name, 600), 160, y);
+        g.fillStyle = "#5d6b63"; g.textAlign = "right"; g.fillText(`${r.h.yards}  ·  par ${r.h.par}`, W - 90, y); g.textAlign = "left";
+      } else { g.fillStyle = "#9aa69f"; g.fillText("—", 160, y); }
+      if (i === 8) { g.fillStyle = "#c7d4c3"; g.fillRect(90, y + 22, W - 180, 2); }
+    });
+    g.fillStyle = "#fff"; g.textAlign = "center";
+    g.font = "bold 44px Georgia, serif"; g.fillText("Build yours ⛳ golfer-survey.com", W / 2, 1275);
+    return new Promise((res) => cv.toBlob(res, "image/png"));
+  }
+  function fit(g, s, max) { if (g.measureText(s).width <= max) return s; while (s.length && g.measureText(s + "…").width > max) s = s.slice(0, -1); return s + "…"; }
+  function roundRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+
+  // ---------- boot ----------
+  fetch("/data/courses.json", { cache: "no-cache" })
+    .then((r) => r.json())
+    .then((d) => { COURSES = d.courses.slice().sort((a, b) => a.name.localeCompare(b.name)); render(); })
+    .catch(() => { app.innerHTML = '<div class="card"><h2>Something went wrong</h2><p>Course data could not load. Please refresh.</p></div>'; });
+})();
