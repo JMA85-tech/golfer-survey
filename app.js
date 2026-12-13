@@ -78,7 +78,7 @@
       <section class="card hero">
         <div class="flag" aria-hidden="true">⛳</div>
         <h1>Build Your Dream 18</h1>
-        <p class="lede">Which course in ${REGION} has the best opening hole? The best par-3 6th? The best finisher?
+        <p class="lede">Which course in ${REGION} has the best opening hole? The best 6th? The best finisher?
         Pick your favorite hole for every number, #1 through #18, then share your Dream 18 and see how it stacks up.</p>
       </section>
       <form class="card" id="reg" novalidate>
