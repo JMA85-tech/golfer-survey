@@ -42,14 +42,47 @@
     document.body.appendChild(t);
     setTimeout(() => t.remove(), 2600);
   }
-  function setFav(n, courseId) {
+  // Rule: one favorite per hole number. Replacing an existing pick needs confirmation.
+  async function setFav(n, courseId) {
     const prev = S.favs[n];
-    if (prev === courseId) { delete S.favs[n]; save(); return; }
+    if (prev === courseId) { delete S.favs[n]; save(); return true; }
+    if (prev) {
+      const ok = await confirmSwap(n, courseById(prev), courseById(courseId));
+      if (!ok) return false;
+    }
     S.favs[n] = courseId;
     delete S.ratings[`${courseId}-${n}`];
     delete S.flags[courseId]; // picking a favorite means the course isn't "none/dog/never"
     save();
-    if (prev && prev !== courseId) toast(`Replaced ${courseById(prev).name} as your favorite #${n}`);
+    if (prev) toast(`#${n} is now ${courseById(courseId).name}`);
+    return true;
+  }
+  function confirmSwap(n, from, to) {
+    return new Promise((resolve) => {
+      const h = (c) => c.holes[n - 1];
+      const wrap = document.createElement("div");
+      wrap.className = "modal-bg";
+      wrap.innerHTML = `
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mtitle">
+          <h3 id="mtitle">Change your #${n} pick?</h3>
+          <p>You already picked <b>${esc(from.name)}</b> (${h(from).yards} yd par ${h(from).par}) as your favorite ${holeName(n)}.
+             You can only have one favorite per hole.</p>
+          <p>Switch to <b>${esc(to.name)}</b> (${h(to).yards} yd par ${h(to).par})?</p>
+          <div class="modal-btns">
+            <button class="btn secondary" data-a="keep">Keep ${esc(from.name)}</button>
+            <button class="btn" data-a="swap">Switch to ${esc(to.name)}</button>
+          </div>
+        </div>`;
+      const done = (v) => { wrap.remove(); document.removeEventListener("keydown", onKey); resolve(v); };
+      const onKey = (e) => { if (e.key === "Escape") done(false); };
+      wrap.addEventListener("click", (e) => {
+        if (e.target === wrap) return done(false);
+        const b = e.target.closest("button"); if (b) done(b.dataset.a === "swap");
+      });
+      document.addEventListener("keydown", onKey);
+      document.body.appendChild(wrap);
+      wrap.querySelector('[data-a="swap"]').focus();
+    });
   }
   function progressHtml() {
     const n = favCount();
@@ -194,7 +227,7 @@
   function holeHtml(c, h) {
     const holder = S.favs[h.number];
     const on = holder === c.id;
-    const other = holder && !on ? `<div class="taken">Your current pick: ${esc(courseById(holder).name)}</div>` : "";
+    const other = holder && !on ? `<div class="taken">Your #${h.number} pick is ${esc(courseById(holder).name)}. Ticking this will ask before switching.</div>` : "";
     return `
       <div class="hole">
         <div class="head"><span class="num">#${h.number}</span>${h.yards} yard par ${h.par}
@@ -208,9 +241,9 @@
     const on = S.flags[c.id] === v;
     return `<label class="check ${on ? "on" : ""}"><input type="checkbox" data-flag="${v}" ${on ? "checked" : ""}><span>${label}</span></label>`;
   }
-  function onCourseChange(e) {
+  async function onCourseChange(e) {
     const el = e.target, card = el.closest(".course"), id = card.dataset.id;
-    if (el.dataset.fav) setFav(+el.dataset.fav, id);
+    if (el.dataset.fav) await setFav(+el.dataset.fav, id); // a cancelled swap just re-renders unchanged
     if (el.dataset.flag) {
       const v = el.dataset.flag;
       if (S.flags[id] === v) delete S.flags[id];
@@ -254,10 +287,10 @@
     document.getElementById("prev").onclick = () => move(n - 1);
     const nx = document.getElementById("next"); if (nx) nx.onclick = () => move(n + 1);
     const dn = document.getElementById("done"); if (dn) dn.onclick = submit;
-    document.getElementById("opts").addEventListener("change", (e) => {
+    document.getElementById("opts").addEventListener("change", async (e) => {
       const el = e.target, id = el.closest(".option").dataset.id, key = `${id}-${n}`;
       const openIds = [...document.querySelectorAll(".option[open]")].map((d) => d.dataset.id);
-      if (el.dataset.v === "fav") setFav(n, id);
+      if (el.dataset.v === "fav") await setFav(n, id);
       else {
         if (S.ratings[key] === el.dataset.v) delete S.ratings[key];
         else { S.ratings[key] = el.dataset.v; if (S.favs[n] === id) delete S.favs[n]; }
