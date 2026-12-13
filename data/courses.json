@@ -1,0 +1,901 @@
+{
+  "region": "Palm Beach County, FL",
+  "source_note": "Scorecards from public listings, Dec 2026; descriptions are drafts pending local review.",
+  "courses": [
+    {
+      "id": "abacoa",
+      "name": "Abacoa Golf Club",
+      "city": "Jupiter",
+      "county": "Palm Beach",
+      "state": "FL",
+      "access": "public",
+      "architect": "Joe Lee (1999)",
+      "tee": "Gold",
+      "course_note": "Joe Lee's final design, with rolling fairways and elevation changes of up to 30-40 feet.",
+      "par": 72,
+      "yards": 7154,
+      "front": 3627,
+      "back": 3527,
+      "holes": [
+        {
+          "number": 1,
+          "par": 4,
+          "yards": 445,
+          "handicap": 5,
+          "description": "A long 445-yard par 4, the 5th-hardest hole on the card. Two solid shots are needed to reach in regulation.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 2,
+          "par": 5,
+          "yards": 535,
+          "handicap": 15,
+          "description": "A mid-length 535-yard par 5, the 15th-hardest hole on the card. One of the better birdie chances on the course. A good drive opens up options on the second shot.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 3,
+          "par": 4,
+          "yards": 375,
+          "handicap": 13,
+          "description": "A mid-length 375-yard par 4, the 13th-hardest hole on the card. Driving it in play is the priority.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 4,
+          "par": 3,
+          "yards": 214,
+          "handicap": 17,
+          "description": "A long 214-yard par 3, the 17th-hardest hole on the card. One of the better birdie chances on the course. Long irons and hybrids get tested here.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 5,
+          "par": 4,
+          "yards": 406,
+          "handicap": 11,
+          "description": "A mid-length 406-yard par 4, the 11th-hardest hole on the card. Driving it in play is the priority.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 6,
+          "par": 5,
+          "yards": 585,
+          "handicap": 1,
+          "description": "A long 585-yard par 5, the hardest hole on the card. Rated one of the toughest holes on the course. A true three-shotter for most players.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 7,
+          "par": 4,
+          "yards": 411,
+          "handicap": 7,
+          "description": "A mid-length 411-yard par 4, the 7th-hardest hole on the card. Driving it in play is the priority.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 8,
+          "par": 3,
+          "yards": 208,
+          "handicap": 9,
+          "description": "A long 208-yard par 3, the 9th-hardest hole on the card. Long irons and hybrids get tested here.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 9,
+          "par": 4,
+          "yards": 448,
+          "handicap": 3,
+          "description": "A long 448-yard par 4, the 3rd-hardest hole on the card. Rated one of the toughest holes on the course. Two solid shots are needed to reach in regulation.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 10,
+          "par": 5,
+          "yards": 535,
+          "handicap": 14,
+          "description": "A mid-length 535-yard par 5, the 14th-hardest hole on the card. A good drive opens up options on the second shot.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 11,
+          "par": 4,
+          "yards": 320,
+          "handicap": 18,
+          "description": "A short 320-yard par 4, the 18th-hardest hole on the card. One of the better birdie chances on the course. A position-first tee shot sets up a scoring chance.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 12,
+          "par": 4,
+          "yards": 441,
+          "handicap": 2,
+          "description": "A long 441-yard par 4, the 2nd-hardest hole on the card. Rated one of the toughest holes on the course. Two solid shots are needed to reach in regulation.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 13,
+          "par": 3,
+          "yards": 232,
+          "handicap": 8,
+          "description": "A long 232-yard par 3, the 8th-hardest hole on the card. Long irons and hybrids get tested here.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 14,
+          "par": 4,
+          "yards": 404,
+          "handicap": 10,
+          "description": "A mid-length 404-yard par 4, the 10th-hardest hole on the card. Driving it in play is the priority.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 15,
+          "par": 3,
+          "yards": 176,
+          "handicap": 16,
+          "description": "A mid-length 176-yard par 3, the 16th-hardest hole on the card. One of the better birdie chances on the course. Club selection and the green's contours decide the score.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 16,
+          "par": 4,
+          "yards": 416,
+          "handicap": 12,
+          "description": "A mid-length 416-yard par 4, the 12th-hardest hole on the card. Driving it in play is the priority.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 17,
+          "par": 5,
+          "yards": 548,
+          "handicap": 6,
+          "description": "A mid-length 548-yard par 5, the 6th-hardest hole on the card. A good drive opens up options on the second shot.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 18,
+          "par": 4,
+          "yards": 455,
+          "handicap": 4,
+          "description": "A demanding tee shot is needed to set up the approach on this strong closing par 4, played toward the Mediterranean-style clubhouse behind the green.",
+          "description_status": "layout-based",
+          "needs_check": false
+        }
+      ]
+    },
+    {
+      "id": "atlantic-national",
+      "name": "Atlantic National Golf Club",
+      "city": "Lake Worth",
+      "county": "Palm Beach",
+      "state": "FL",
+      "access": "public",
+      "architect": "Joe Lee (1988)",
+      "tee": "Blue",
+      "course_note": "Formerly Grand Lacuna; golfers frequently cite water and bunkering as the main challenges.",
+      "par": 71,
+      "yards": 6307,
+      "front": 3228,
+      "back": 3079,
+      "holes": [
+        {
+          "number": 1,
+          "par": 4,
+          "yards": 417,
+          "handicap": 1,
+          "description": "Long dogleg left with bunkers guarding the corner. Play short of them or out to the right, which leaves a long shot into a severely sloped green.",
+          "description_status": "layout-based",
+          "needs_check": false
+        },
+        {
+          "number": 2,
+          "par": 4,
+          "yards": 365,
+          "handicap": 9,
+          "description": "Water runs all the way down the left side of the fairway. A small, heavily bunkered green sits across the water on the right.",
+          "description_status": "layout-based",
+          "needs_check": false
+        },
+        {
+          "number": 3,
+          "par": 4,
+          "yards": 322,
+          "handicap": 11,
+          "description": "A short 322-yard par 4, the 11th-hardest hole on the card. A position-first tee shot sets up a scoring chance.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 4,
+          "par": 3,
+          "yards": 147,
+          "handicap": 17,
+          "description": "A short 147-yard par 3, the 17th-hardest hole on the card. One of the better birdie chances on the course. Club selection and the green's contours decide the score.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 5,
+          "par": 5,
+          "yards": 513,
+          "handicap": 3,
+          "description": "A reachable 513-yard par 5, the 3rd-hardest hole on the card. Rated one of the toughest holes on the course. Long hitters can think about getting home in two.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 6,
+          "par": 4,
+          "yards": 356,
+          "handicap": 13,
+          "description": "A mid-length 356-yard par 4, the 13th-hardest hole on the card. Driving it in play is the priority.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 7,
+          "par": 5,
+          "yards": 521,
+          "handicap": 7,
+          "description": "A reachable 521-yard par 5, the 7th-hardest hole on the card. Long hitters can think about getting home in two.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 8,
+          "par": 3,
+          "yards": 183,
+          "handicap": 15,
+          "description": "A mid-length 183-yard par 3, the 15th-hardest hole on the card. One of the better birdie chances on the course. Club selection and the green's contours decide the score.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 9,
+          "par": 4,
+          "yards": 404,
+          "handicap": 5,
+          "description": "A mid-length 404-yard par 4, the 5th-hardest hole on the card. Driving it in play is the priority.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 10,
+          "par": 4,
+          "yards": 353,
+          "handicap": 14,
+          "description": "A mid-length 353-yard par 4, the 14th-hardest hole on the card. Driving it in play is the priority.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 11,
+          "par": 3,
+          "yards": 192,
+          "handicap": 18,
+          "description": "A mid-length 192-yard par 3, the 18th-hardest hole on the card. One of the better birdie chances on the course. Club selection and the green's contours decide the score.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 12,
+          "par": 4,
+          "yards": 364,
+          "handicap": 6,
+          "description": "A mid-length 364-yard par 4, the 6th-hardest hole on the card. Driving it in play is the priority.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 13,
+          "par": 4,
+          "yards": 348,
+          "handicap": 8,
+          "description": "A short 348-yard par 4, the 8th-hardest hole on the card. A position-first tee shot sets up a scoring chance.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 14,
+          "par": 5,
+          "yards": 562,
+          "handicap": 2,
+          "description": "A long 562-yard par 5, the 2nd-hardest hole on the card. Rated one of the toughest holes on the course. A true three-shotter for most players.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 15,
+          "par": 3,
+          "yards": 180,
+          "handicap": 12,
+          "description": "A mid-length 180-yard par 3, the 12th-hardest hole on the card. Club selection and the green's contours decide the score.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 16,
+          "par": 4,
+          "yards": 390,
+          "handicap": 4,
+          "description": "A mid-length 390-yard par 4, the 4th-hardest hole on the card. Rated one of the toughest holes on the course. Driving it in play is the priority.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 17,
+          "par": 3,
+          "yards": 168,
+          "handicap": 16,
+          "description": "A mid-length 168-yard par 3, the 16th-hardest hole on the card. One of the better birdie chances on the course. Club selection and the green's contours decide the score.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 18,
+          "par": 5,
+          "yards": 522,
+          "handicap": 10,
+          "description": "A reachable 522-yard par 5, the 10th-hardest hole on the card. Long hitters can think about getting home in two.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        }
+      ]
+    },
+    {
+      "id": "north-palm-beach",
+      "name": "North Palm Beach Country Club",
+      "city": "North Palm Beach",
+      "county": "Palm Beach",
+      "state": "FL",
+      "access": "public",
+      "architect": "Jack Nicklaus (2006 redesign of a 1926 Seth Raynor course)",
+      "tee": "Black",
+      "course_note": "A Nicklaus Signature municipal course on the Intracoastal, known for elevation, big undulating greens and well-placed fairway bunkers.",
+      "par": 71,
+      "yards": 7071,
+      "front": 3483,
+      "back": 3588,
+      "holes": [
+        {
+          "number": 1,
+          "par": 4,
+          "yards": 431,
+          "handicap": 6,
+          "description": "A long 431-yard par 4, the 6th-hardest hole on the card. Two solid shots are needed to reach in regulation.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 2,
+          "par": 4,
+          "yards": 366,
+          "handicap": 12,
+          "description": "A mid-length 366-yard par 4, the 12th-hardest hole on the card. Driving it in play is the priority.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 3,
+          "par": 5,
+          "yards": 606,
+          "handicap": 10,
+          "description": "A long 606-yard par 5, the 10th-hardest hole on the card. A true three-shotter for most players.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 4,
+          "par": 4,
+          "yards": 447,
+          "handicap": 2,
+          "description": "A long 447-yard par 4, the 2nd-hardest hole on the card. Rated one of the toughest holes on the course. Two solid shots are needed to reach in regulation.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 5,
+          "par": 3,
+          "yards": 203,
+          "handicap": 18,
+          "description": "The first of three holes along the Intracoastal Waterway, with boats often idling by the tee while the US-1 drawbridge opens.",
+          "description_status": "layout-based",
+          "needs_check": false
+        },
+        {
+          "number": 6,
+          "par": 4,
+          "yards": 430,
+          "handicap": 14,
+          "description": "Part of the scenic Intracoastal stretch (holes 5-7).",
+          "description_status": "layout-based",
+          "needs_check": false
+        },
+        {
+          "number": 7,
+          "par": 3,
+          "yards": 197,
+          "handicap": 16,
+          "description": "Closes out the Intracoastal stretch with a mid-length par 3.",
+          "description_status": "layout-based",
+          "needs_check": false
+        },
+        {
+          "number": 8,
+          "par": 4,
+          "yards": 373,
+          "handicap": 8,
+          "description": "A mid-length 373-yard par 4, the 8th-hardest hole on the card. Driving it in play is the priority.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 9,
+          "par": 4,
+          "yards": 430,
+          "handicap": 4,
+          "description": "A long 430-yard par 4, the 4th-hardest hole on the card. Rated one of the toughest holes on the course. Two solid shots are needed to reach in regulation.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 10,
+          "par": 4,
+          "yards": 362,
+          "handicap": 17,
+          "description": "A mid-length 362-yard par 4, the 17th-hardest hole on the card. One of the better birdie chances on the course. Driving it in play is the priority.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 11,
+          "par": 4,
+          "yards": 358,
+          "handicap": 13,
+          "description": "A mid-length 358-yard par 4, the 13th-hardest hole on the card. Driving it in play is the priority.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 12,
+          "par": 4,
+          "yards": 412,
+          "handicap": 11,
+          "description": "A mid-length 412-yard par 4, the 11th-hardest hole on the card. Driving it in play is the priority.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 13,
+          "par": 5,
+          "yards": 511,
+          "handicap": 7,
+          "description": "A reachable 511-yard par 5, the 7th-hardest hole on the card. Long hitters can think about getting home in two.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 14,
+          "par": 4,
+          "yards": 444,
+          "handicap": 3,
+          "description": "A long 444-yard par 4, the 3rd-hardest hole on the card. Rated one of the toughest holes on the course. Two solid shots are needed to reach in regulation.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 15,
+          "par": 3,
+          "yards": 246,
+          "handicap": 15,
+          "description": "A long 246-yard par 3, the 15th-hardest hole on the card. One of the better birdie chances on the course. Long irons and hybrids get tested here.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 16,
+          "par": 4,
+          "yards": 494,
+          "handicap": 1,
+          "description": "A long 494-yard par 4, the hardest hole on the card. Rated one of the toughest holes on the course. Two solid shots are needed to reach in regulation.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 17,
+          "par": 3,
+          "yards": 210,
+          "handicap": 5,
+          "description": "A long 210-yard par 3, the 5th-hardest hole on the card. Long irons and hybrids get tested here.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 18,
+          "par": 5,
+          "yards": 551,
+          "handicap": 9,
+          "description": "A mid-length 551-yard par 5, the 9th-hardest hole on the card. A good drive opens up options on the second shot.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        }
+      ]
+    },
+    {
+      "id": "park-ridge",
+      "name": "Park Ridge Golf Course",
+      "city": "Lake Worth",
+      "county": "Palm Beach",
+      "state": "FL",
+      "access": "public",
+      "architect": "Roy Case (2007)",
+      "tee": "Black",
+      "course_note": "Built on a former landfill, topping out around 85 feet: rare elevation for South Florida, with six par 3s, six par 4s and six par 5s.",
+      "par": 72,
+      "yards": 6707,
+      "front": 3282,
+      "back": 3425,
+      "holes": [
+        {
+          "number": 1,
+          "par": 5,
+          "yards": 597,
+          "handicap": 1,
+          "description": "A long 597-yard par 5, the hardest hole on the card. Rated one of the toughest holes on the course. A true three-shotter for most players.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 2,
+          "par": 3,
+          "yards": 184,
+          "handicap": 13,
+          "description": "A mid-length 184-yard par 3, the 13th-hardest hole on the card. Club selection and the green's contours decide the score.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 3,
+          "par": 4,
+          "yards": 419,
+          "handicap": 7,
+          "description": "A mid-length 419-yard par 4, the 7th-hardest hole on the card. Driving it in play is the priority.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 4,
+          "par": 5,
+          "yards": 522,
+          "handicap": 5,
+          "description": "A reachable 522-yard par 5, the 5th-hardest hole on the card. Long hitters can think about getting home in two.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 5,
+          "par": 4,
+          "yards": 350,
+          "handicap": 11,
+          "description": "A mid-length 350-yard par 4, the 11th-hardest hole on the card. Driving it in play is the priority.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 6,
+          "par": 4,
+          "yards": 375,
+          "handicap": 9,
+          "description": "A mid-length 375-yard par 4, the 9th-hardest hole on the card. Driving it in play is the priority.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 7,
+          "par": 3,
+          "yards": 159,
+          "handicap": 15,
+          "description": "A mid-length 159-yard par 3, the 15th-hardest hole on the card. One of the better birdie chances on the course. Club selection and the green's contours decide the score.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 8,
+          "par": 4,
+          "yards": 439,
+          "handicap": 3,
+          "description": "A long 439-yard par 4, the 3rd-hardest hole on the card. Rated one of the toughest holes on the course. Two solid shots are needed to reach in regulation.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 9,
+          "par": 3,
+          "yards": 237,
+          "handicap": 17,
+          "description": "A long 237-yard par 3, the 17th-hardest hole on the card. One of the better birdie chances on the course. Long irons and hybrids get tested here.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 10,
+          "par": 5,
+          "yards": 544,
+          "handicap": 4,
+          "description": "A mid-length 544-yard par 5, the 4th-hardest hole on the card. Rated one of the toughest holes on the course. A good drive opens up options on the second shot.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 11,
+          "par": 3,
+          "yards": 238,
+          "handicap": 12,
+          "description": "A long 238-yard par 3, the 12th-hardest hole on the card. Long irons and hybrids get tested here.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 12,
+          "par": 5,
+          "yards": 524,
+          "handicap": 8,
+          "description": "A reachable 524-yard par 5, the 8th-hardest hole on the card. Long hitters can think about getting home in two.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 13,
+          "par": 4,
+          "yards": 310,
+          "handicap": 16,
+          "description": "A short 310-yard par 4, the 16th-hardest hole on the card. One of the better birdie chances on the course. A position-first tee shot sets up a scoring chance.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 14,
+          "par": 3,
+          "yards": 134,
+          "handicap": 18,
+          "description": "A short 134-yard par 3, the 18th-hardest hole on the card. One of the better birdie chances on the course. Club selection and the green's contours decide the score.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 15,
+          "par": 5,
+          "yards": 537,
+          "handicap": 2,
+          "description": "A mid-length 537-yard par 5, the 2nd-hardest hole on the card. Rated one of the toughest holes on the course. A good drive opens up options on the second shot.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 16,
+          "par": 3,
+          "yards": 166,
+          "handicap": 14,
+          "description": "A mid-length 166-yard par 3, the 14th-hardest hole on the card. Club selection and the green's contours decide the score.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 17,
+          "par": 4,
+          "yards": 432,
+          "handicap": 10,
+          "description": "A long 432-yard par 4, the 10th-hardest hole on the card. Two solid shots are needed to reach in regulation.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 18,
+          "par": 5,
+          "yards": 540,
+          "handicap": 6,
+          "description": "A mid-length 540-yard par 5, the 6th-hardest hole on the card. A good drive opens up options on the second shot.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        }
+      ]
+    },
+    {
+      "id": "the-park",
+      "name": "The Park West Palm",
+      "city": "West Palm Beach",
+      "county": "Palm Beach",
+      "state": "FL",
+      "access": "public",
+      "architect": "Gil Hanse & Jim Wagner (2023)",
+      "tee": "Yellow",
+      "course_note": "Hanse's sandy, wide-fairway rebuild of the old West Palm Beach muni; GOLF ranked it #36 among the Top 100 Courses You Can Play (2024-25).",
+      "par": 71,
+      "yards": 7145,
+      "front": 3510,
+      "back": 3635,
+      "holes": [
+        {
+          "number": 1,
+          "par": 5,
+          "yards": 564,
+          "handicap": 13,
+          "description": "A long 564-yard par 5, the 13th-hardest hole on the card. A true three-shotter for most players.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 2,
+          "par": 4,
+          "yards": 416,
+          "handicap": 9,
+          "description": "A mid-length 416-yard par 4, the 9th-hardest hole on the card. Driving it in play is the priority.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 3,
+          "par": 3,
+          "yards": 158,
+          "handicap": 17,
+          "description": "A mid-length 158-yard par 3, the 17th-hardest hole on the card. One of the better birdie chances on the course. Club selection and the green's contours decide the score.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 4,
+          "par": 4,
+          "yards": 477,
+          "handicap": 3,
+          "description": "A double dogleg through sandy scrub that first bends left around a big inside-corner bunker. The squared-off green sits higher on the right, with a swale and collection area to the left.",
+          "description_status": "layout-based",
+          "needs_check": false
+        },
+        {
+          "number": 5,
+          "par": 3,
+          "yards": 260,
+          "handicap": 7,
+          "description": "A long 260-yard par 3, the 7th-hardest hole on the card. Long irons and hybrids get tested here.",
+          "description_status": "scorecard-draft",
+          "needs_check": true
+        },
+        {
+          "number": 6,
+          "par": 4,
+          "yards": 395,
+          "handicap": 11,
+          "description": "A mid-length 395-yard par 4, the 11th-hardest hole on the card. Driving it in play is the priority.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 7,
+          "par": 3,
+          "yards": 201,
+          "handicap": 15,
+          "description": "A reverse Redan: the green runs the opposite way from a classic Redan, with a bunker short of the kicker slope.",
+          "description_status": "layout-based",
+          "needs_check": false
+        },
+        {
+          "number": 8,
+          "par": 4,
+          "yards": 453,
+          "handicap": 1,
+          "description": "A long 453-yard par 4, the hardest hole on the card. Rated one of the toughest holes on the course. Two solid shots are needed to reach in regulation.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 9,
+          "par": 5,
+          "yards": 586,
+          "handicap": 5,
+          "description": "A long 586-yard par 5, the 5th-hardest hole on the card. A true three-shotter for most players.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 10,
+          "par": 4,
+          "yards": 453,
+          "handicap": 10,
+          "description": "A long 453-yard par 4, the 10th-hardest hole on the card. Two solid shots are needed to reach in regulation.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        },
+        {
+          "number": 11,
+          "par": 3,
+          "yards": 186,
+          "handicap": 14,
+          "description": "Plays downhill from an elevated tee to a snaking, heavily contoured green tucked into a corner of the property.",
+          "description_status": "layout-based",
+          "needs_check": false
+        },
+        {
+          "number": 12,
+          "par": 4,
+          "yards": 474,
+          "handicap": 4,
+          "description": "A sweeping dogleg left: cut the bunkered corner for a shorter approach into a punchbowl green that funnels toward the middle. Missing right of the green is costly.",
+          "description_status": "layout-based",
+          "needs_check": false
+        },
+        {
+          "number": 13,
+          "par": 4,
+          "yards": 430,
+          "handicap": 8,
+          "description": "From a raised tee, the fairway tilts toward the high left side between bunker groups. The domed green sheds balls on most sides; long and right is the worst miss.",
+          "description_status": "layout-based",
+          "needs_check": false
+        },
+        {
+          "number": 14,
+          "par": 4,
+          "yards": 519,
+          "handicap": 2,
+          "description": "A brute of a par 4 that plays almost like a par 5, sometimes called a 'par 4.5'.",
+          "description_status": "layout-based",
+          "needs_check": true
+        },
+        {
+          "number": 15,
+          "par": 5,
+          "yards": 510,
+          "handicap": 12,
+          "description": "A short, uphill par 5. Two ridge bunkers angling in from the right guard the go-for-it line; laying up leaves a semi-blind third over the hill.",
+          "description_status": "layout-based",
+          "needs_check": false
+        },
+        {
+          "number": 16,
+          "par": 4,
+          "yards": 303,
+          "handicap": 18,
+          "description": "A drivable, slightly uphill par 4 where the prevailing southeast wind pushes balls left. A hillside sits short of a long, narrow green set down low.",
+          "description_status": "layout-based",
+          "needs_check": false
+        },
+        {
+          "number": 17,
+          "par": 3,
+          "yards": 174,
+          "handicap": 16,
+          "description": "An eight-foot-deep bunker wraps the entire left and front of the green; bailing out short-right leaves lumpy, uneven stances.",
+          "description_status": "layout-based",
+          "needs_check": false
+        },
+        {
+          "number": 18,
+          "par": 5,
+          "yards": 586,
+          "handicap": 6,
+          "description": "A long 586-yard par 5, the 6th-hardest hole on the card. A true three-shotter for most players.",
+          "description_status": "scorecard-draft",
+          "needs_check": false
+        }
+      ]
+    }
+  ]
+}
