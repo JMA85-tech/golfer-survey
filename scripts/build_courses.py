@@ -83,7 +83,7 @@ COURSES = [
             16: "A drivable, slightly uphill par 4 where the prevailing southeast wind pushes balls left. A hillside sits short of a long, narrow green set down low.",
             17: "An eight-foot-deep bunker wraps the entire left and front of the green; bailing out short-right leaves lumpy, uneven stances.",
         },
-        # Holes 5 (260-yd par 3) and 14 (519-yd par 4) confirmed accurate by Jason, 2026-12-13.
+        # Holes 5 (260-yd par 3) and 14 (519-yd par 4) confirmed accurate by site owner, 2026-12-13.
     },
 ]
 
