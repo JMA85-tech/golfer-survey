@@ -4,6 +4,13 @@
   "use strict";
 
   const SITE = "https://www.golfer-survey.com/";
+  // Supabase: publishable key is meant to be public; tables are locked by RLS,
+  // the browser can only call the submit_ballot / get_results functions.
+  const DB_URL = "https://egoosfcoidhpbbviqopa.supabase.co";
+  const DB_KEY = "sb_publishable_EF5qEI1k5kdjpA6yk52G3w_A4GWZhMA";
+  const rpc = (fn, body) => fetch(`${DB_URL}/rest/v1/rpc/${fn}`, {
+    method: "POST", headers: { apikey: DB_KEY, "Content-Type": "application/json" }, body: JSON.stringify(body || {}),
+  }).then(async (r) => { const t = await r.text(); if (!r.ok) throw new Error(t); return t ? JSON.parse(t) : null; });
   const KEY = "gs_dream18_v1";
   const REGION = "Palm Beach County";
   const app = document.getElementById("app");
@@ -320,10 +327,21 @@
   }
 
   // ---------- results ----------
-  function submit() {
+  async function submit() {
     if (!favCount()) return toast("Pick at least one favorite hole first.");
     S.submittedAt = new Date().toISOString(); save();
     go("#results");
+  }
+  // Send the ballot to the database. Latest submission per email wins.
+  async function syncBallot() {
+    const payload = JSON.stringify([S.favs, S.ratings, S.flags]);
+    if (S.syncedPayload === payload) return "saved";
+    try {
+      await rpc("submit_ballot", { p_name: S.user.name, p_email: S.user.email, p_zip: S.user.zip,
+        p_picks: S.favs, p_ratings: S.ratings, p_flags: S.flags });
+      S.syncedPayload = payload; S.syncedAt = new Date().toISOString(); save();
+      return "saved";
+    } catch (e) { console.warn("ballot sync failed", e); return "failed"; }
   }
   function dream() {
     return Array.from({ length: 18 }, (_, i) => {
@@ -367,12 +385,48 @@
         <button class="btn secondary" id="sh-copy">Copy link</button>
       </div>
 
-      <div class="card">
-        <h3>Community results</h3>
-        <p class="muted" style="margin-bottom:0">Once enough golfers vote, you'll see the community's #1 pick for every hole, the top par 3s, par 5s and more. Share your card to speed it up!</p>
-      </div>
+      <p class="small muted" id="savestatus">Saving your ballot…</p>
+      <div class="card" id="community"><h3>Community results</h3><p class="muted">Loading…</p></div>
       <a class="btn secondary block" href="#vote">Change my picks</a>`;
     wireShare(rows, par, yds);
+    syncBallot().then((st) => {
+      const el = document.getElementById("savestatus"); if (!el) return;
+      el.innerHTML = st === "saved"
+        ? "✓ Your ballot is saved. Change picks anytime; your latest ballot is the one that counts."
+        : '⚠️ We couldn\'t save your ballot just now. <a href="#results" onclick="location.reload()">Try again</a>.';
+    }).then(loadCommunity);
+  }
+
+  async function loadCommunity() {
+    const box = document.getElementById("community"); if (!box) return;
+    let R;
+    try { R = await rpc("get_results"); } catch (e) { box.innerHTML = '<h3>Community results</h3><p class="muted">Results are unavailable right now.</p>'; return; }
+    const n = R.ballots || 0;
+    const byHole = {};
+    (R.picks || []).forEach((p) => { (byHole[p.hole] = byHole[p.hole] || []).push(p); });
+    const leaders = Array.from({ length: 18 }, (_, i) => {
+      const list = (byHole[i + 1] || []).sort((a, b) => b.votes - a.votes);
+      const total = list.reduce((s, p) => s + p.votes, 0);
+      const top = list[0]; if (!top) return { n: i + 1 };
+      const tie = list.filter((p) => p.votes === top.votes).length > 1;
+      const c = courseById(top.course);
+      return { n: i + 1, c, h: c && c.holes[i], votes: top.votes, total, tie };
+    });
+    const best = (par) => {
+      const all = (R.picks || []).map((p) => ({ ...p, c: courseById(p.course) })).filter((p) => p.c && p.c.holes[p.hole - 1].par === par)
+        .sort((a, b) => b.votes - a.votes);
+      const t = all[0]; return t ? `<b>${esc(t.c.name)} #${t.hole}</b> (${t.votes} vote${t.votes > 1 ? "s" : ""})` : "–";
+    };
+    const mine = (r) => S.favs[r.n] && r.c && S.favs[r.n] === r.c.id ? " ✓" : "";
+    box.innerHTML = `
+      <h3>Community results</h3>
+      <p class="muted">${n} golfer${n === 1 ? " has" : "s have"} voted so far.${n < 25 ? " Early days: share your card to get more votes in!" : ""} A ✓ means you agree with the community.</p>
+      <p>Top par 3: ${best(3)}<br>Top par 4: ${best(4)}<br>Top par 5: ${best(5)}</p>
+      <table class="score"><thead><tr><th>#</th><th>Community favorite</th><th style="text-align:right">Votes</th></tr></thead><tbody>
+      ${leaders.map((r) => r.c
+        ? `<tr><td class="n">${r.n}</td><td>${esc(r.c.name)}${r.tie ? ' <span class="muted small">(tied)</span>' : ""}${mine(r)}</td><td class="r">${r.votes}/${r.total}</td></tr>`
+        : `<tr><td class="n">${r.n}</td><td class="empty">No votes yet</td><td class="r">–</td></tr>`).join("")}
+      </tbody></table>`;
   }
 
   function shareText(par, yds) {
