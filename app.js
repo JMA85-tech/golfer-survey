@@ -11,7 +11,7 @@
   const rpc = (fn, body) => fetch(`${DB_URL}/rest/v1/rpc/${fn}`, {
     method: "POST", headers: { apikey: DB_KEY, "Content-Type": "application/json" }, body: JSON.stringify(body || {}),
   }).then(async (r) => { const t = await r.text(); if (!r.ok) throw new Error(t); return t ? JSON.parse(t) : null; });
-  const KEY = "gs_dream18_v1";
+  const KEY = "gs_dream18_v2"; // bumped 2026-12-14 after clearing test votes: every browser starts fresh
   const REGION = "Palm Beach County";
   const app = document.getElementById("app");
   const nav = document.getElementById("topnav");
