@@ -332,8 +332,6 @@
         <div class="inner">
           <p class="desc">${esc(h.description)}${h.description_status === "scorecard-draft" ? '<span class="draft">draft</span>' : ""}</p>
           ${opt("fav", `Yes. This is my favorite ${holeName(n)} in ${REGION}.`, fav, "fav")}
-          ${opt("good", "Good hole but not great", r === "good")}
-          ${opt("hate", "I hate this hole", r === "hate")}
         </div>
       </details>`;
   }
