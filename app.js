@@ -25,7 +25,12 @@
              favs: {}, ratings: {}, flags: {}, submittedAt: null };
   }
   function load() {
-    try { return Object.assign(blank(), JSON.parse(localStorage.getItem(KEY)) || {}); }
+    try {
+      const st = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY)) || {});
+      // "none" and "dog" course flags were retired; only "never" remains
+      Object.keys(st.flags).forEach((k) => { if (st.flags[k] !== "never") delete st.flags[k]; });
+      return st;
+    }
     catch (e) { return blank(); }
   }
   function save() {
@@ -59,7 +64,7 @@
     }
     S.favs[n] = courseId;
     delete S.ratings[`${courseId}-${n}`];
-    delete S.flags[courseId]; // picking a favorite means the course isn't "none/dog/never"
+    delete S.flags[courseId]; // picking a favorite means they've played it
     save();
     if (prev) toast(`#${n} is now ${courseById(courseId).name}`);
     return true;
@@ -206,28 +211,24 @@
     document.getElementById("switch").onclick = (e) => { e.preventDefault(); S.mode = "hole"; save(); render(); };
     document.getElementById("done").onclick = submit;
     document.getElementById("courses").addEventListener("change", onCourseChange);
+    document.getElementById("courses").addEventListener("click", onCourseClick);
   }
 
   function courseHtml(c) {
     const mine = Object.entries(S.favs).filter(([, id]) => id === c.id).length;
-    const flag = S.flags[c.id];
-    const pill = flag === "never" ? '<span class="pill dim">Never played</span>'
-      : flag === "dog" ? '<span class="pill dim">Dog track</span>'
-      : flag === "none" ? '<span class="pill dim">No top-18 holes</span>'
-      : mine ? `<span class="pill">${mine} pick${mine > 1 ? "s" : ""}</span>` : "";
+    const never = S.flags[c.id] === "never";
+    const pill = !never && mine ? `<span class="pill">${mine} pick${mine > 1 ? "s" : ""}</span>` : "";
     return `
-      <details class="course ${flag === "never" ? "dim-course" : ""}" data-id="${c.id}">
+      <details class="course ${never ? "never" : ""}" data-id="${c.id}">
         <summary><div><h3>${esc(c.name)}</h3>
           <div class="meta">${esc(c.city)} · Par ${c.par} · ${fmt(c.yards)} yds (${esc(c.tee)} tees)</div></div>
-          <div style="display:flex;gap:8px;align-items:center">${pill}<span class="chev">›</span></div></summary>
+          <div class="sum-right">${pill}
+            <button type="button" class="never-btn" role="checkbox" aria-checked="${never}"
+              aria-label="Never played ${esc(c.name)}"><span class="box">${never ? "✓" : ""}</span>Never played it</button>
+            <span class="chev">›</span></div></summary>
         <div class="course-body">
           <p class="course-note">${esc(c.course_note)} <i>Architect: ${esc(c.architect)}.</i></p>
           ${c.holes.map((h) => holeHtml(c, h)).join("")}
-          <div class="flags"><h4>Overall, this course is…</h4>
-            ${flagOpt(c, "none", "Good course, but none of these holes are top 18")}
-            ${flagOpt(c, "dog", "Dog track")}
-            ${flagOpt(c, "never", "Never played it")}
-          </div>
         </div>
       </details>`;
   }
@@ -244,32 +245,43 @@
           <span>Yes. This is my favorite ${holeName(h.number)} in ${REGION}.</span></label>${other}
       </div>`;
   }
-  function flagOpt(c, v, label) {
-    const on = S.flags[c.id] === v;
-    return `<label class="check ${on ? "on" : ""}"><input type="checkbox" data-flag="${v}" ${on ? "checked" : ""}><span>${label}</span></label>`;
+  function rerenderCourses(id) {
+    // re-render list, keeping open courses open and this one in place
+    const card = document.querySelector(`.course[data-id="${id}"]`);
+    const y = card ? card.getBoundingClientRect().top : 0;
+    const openIds = [...document.querySelectorAll(".course[open]")].map((d) => d.dataset.id);
+    renderByCourse();
+    openIds.forEach((oid) => { const d = document.querySelector(`.course[data-id="${oid}"]`); if (d && !d.classList.contains("never")) d.open = true; });
+    const again = document.querySelector(`.course[data-id="${id}"]`);
+    if (again && card) window.scrollBy(0, again.getBoundingClientRect().top - y);
+  }
+  function toggleNever(id) {
+    if (S.flags[id] === "never") { delete S.flags[id]; save(); return; }
+    S.flags[id] = "never";
+    const removed = Object.keys(S.favs).filter((n) => S.favs[n] === id);
+    removed.forEach((n) => delete S.favs[n]);
+    Object.keys(S.ratings).filter((k) => k.startsWith(id + "-")).forEach((k) => delete S.ratings[k]);
+    save();
+    if (removed.length) toast(`Removed ${removed.length} pick${removed.length > 1 ? "s" : ""} from ${courseById(id).name}`);
+  }
+  function onCourseClick(e) {
+    const btn = e.target.closest(".never-btn");
+    const card = e.target.closest(".course");
+    if (!card) return;
+    if (btn) {               // the checkbox lives inside <summary>: don't let it open/close the course
+      e.preventDefault(); e.stopPropagation();
+      toggleNever(card.dataset.id);
+      return rerenderCourses(card.dataset.id);
+    }
+    if (card.classList.contains("never") && e.target.closest("summary")) {
+      e.preventDefault();    // greyed-out courses stay closed
+      toast("Untick “Never played it” to vote on this course");
+    }
   }
   async function onCourseChange(e) {
     const el = e.target, card = el.closest(".course"), id = card.dataset.id;
     if (el.dataset.fav) await setFav(+el.dataset.fav, id); // a cancelled swap just re-renders unchanged
-    if (el.dataset.flag) {
-      const v = el.dataset.flag;
-      if (S.flags[id] === v) delete S.flags[id];
-      else {
-        S.flags[id] = v;
-        // any of these three flags means no favorites from this course
-        const removed = Object.keys(S.favs).filter((n) => S.favs[n] === id);
-        removed.forEach((n) => delete S.favs[n]);
-        if (removed.length) toast(`Removed ${removed.length} pick${removed.length > 1 ? "s" : ""} from ${courseById(id).name}`);
-      }
-      save();
-    }
-    // re-render list, keeping open courses open and this one in place
-    const y = card.getBoundingClientRect().top;
-    const openIds = [...document.querySelectorAll(".course[open]")].map((d) => d.dataset.id);
-    renderByCourse();
-    openIds.forEach((oid) => { const d = document.querySelector(`.course[data-id="${oid}"]`); if (d) d.open = true; });
-    const again = document.querySelector(`.course[data-id="${id}"]`);
-    window.scrollBy(0, again.getBoundingClientRect().top - y);
+    rerenderCourses(id);
   }
 
   // ---------- vote: by hole ----------
