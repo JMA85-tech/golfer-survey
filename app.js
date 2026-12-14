@@ -227,7 +227,7 @@
               aria-label="Never played ${esc(c.name)}"><span class="box">${never ? "✓" : ""}</span>Never played it</button>
             <span class="chev">›</span></div></summary>
         <div class="course-body">
-          <p class="course-note">${esc(c.course_note)} <i>Architect: ${esc(c.architect)}.</i></p>
+          <p class="course-note">${esc(c.course_note)}${c.architect && c.architect !== "n/a" ? ` <i>Architect: ${esc(c.architect)}.</i>` : ""}</p>
           ${c.holes.map((h) => holeHtml(c, h)).join("")}
         </div>
       </details>`;

@@ -87,6 +87,21 @@ COURSES = [
     },
 ]
 
+# Add the courses imported from GolfCourseAPI / GolfPass (see imported_scorecards.py)
+import sys as _sys
+_sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from imported_scorecards import IMPORTED, MANUAL, META
+
+for _id, _c in {**IMPORTED, **MANUAL}.items():
+    _m = META[_id]
+    COURSES.append({
+        "id": _id, "name": _c["name"], "city": _c["city"], "county": "Palm Beach", "state": "FL",
+        "access": _m["access"], "architect": _m["architect"] or "n/a", "tee": _c["tee"],
+        "par": _c["par"], "hcp": _c["hcp"], "yards": _c["yards"],
+        "course_note": _m["note"], "notes": {},
+        "source": "GolfCourseAPI" if "api_id" in _c else "GolfPass",
+    })
+
 def ordinal(n):
     if n in (11, 12, 13):
         return f"{n}th"

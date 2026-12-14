@@ -150,3 +150,15 @@ revoke all on function public.submit_ballot(text,text,text,jsonb,jsonb,jsonb) fr
 revoke all on function public.get_results() from public;
 grant execute on function public.submit_ballot(text,text,text,jsonb,jsonb,jsonb) to anon, authenticated;
 grant execute on function public.get_results() to anon, authenticated;
+
+-- 2026-12-14: 15 more Palm Beach County public courses
+insert into public.courses (id, name) values
+  ('okeeheelee','Okeeheelee Golf Course'), ('osprey-point','Osprey Point Golf Course'),
+  ('southwinds','Southwinds Golf Course'), ('sandhill-crane','Sandhill Crane Golf Club'),
+  ('lake-worth-beach','Lake Worth Beach Golf Club'), ('boca-golf-racquet','Boca Raton Golf & Racquet Club'),
+  ('links-at-boynton','The Links at Boynton Beach'), ('belle-glade','Belle Glade Municipal Golf Club'),
+  ('atlantis','Atlantis Country Club'), ('westchester','Westchester Golf & Country Club'),
+  ('winston-trails','Winston Trails Golf Club'), ('palm-beach-national','Palm Beach National Golf & Country Club'),
+  ('madison-green','Madison Green Country Club'), ('village','Village Golf Club'),
+  ('boca-greens','Boca Greens Country Club')
+on conflict (id) do update set name = excluded.name;
