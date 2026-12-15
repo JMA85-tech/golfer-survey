@@ -109,7 +109,10 @@
   function render() {
     const route = (location.hash || "#home").slice(1);
     nav.hidden = !S.user;
-    if (!S.user && route !== "home") return renderHome();
+    if (!S.user && route !== "home") {
+      try { sessionStorage.setItem("gs_next", "#" + route); } catch (e) { /* ignore */ }
+      return renderHome();
+    }
     window.scrollTo(0, 0);
     if (route === "menu") return renderMenu();
     const sm = route.match(/^s\/([a-z0-9-]+)(\/results)?$/);
@@ -148,7 +151,9 @@
       if (!/^\d{5}$/.test(zip)) return (err.textContent = "Please enter a 5-digit zip code.");
       S.user = { name, email, zip, joinedAt: new Date().toISOString() };
       save();
-      go("#menu");
+      let next = "#menu";
+      try { next = sessionStorage.getItem("gs_next") || next; sessionStorage.removeItem("gs_next"); } catch (e) { /* ignore */ }
+      go(/^#(s\/[a-z0-9-]+|setup|menu)$/.test(next) ? next : "#menu");
     });
   }
 
@@ -450,38 +455,65 @@
     return `I just built my Dream 18 from the best holes in ${REGION}${par ? ` (par ${par}, ${fmt(yds)} yards)` : ""}. Which holes would make yours? ⛳`;
   }
   function wireShare(rows, par, yds) {
-    const url = SITE + "?utm_source=share";
     const text = shareText(par, yds);
-    document.getElementById("sh-fb").href = "https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(url);
-    document.getElementById("sh-x").href = "https://twitter.com/intent/tweet?text=" + encodeURIComponent(text) + "&url=" + encodeURIComponent(url);
-    const body = text + "\n\n" + rows.filter((r) => r.c).map((r) => `#${r.n}  ${r.c.name} (${r.h.yards} yd par ${r.h.par})`).join("\n") + "\n\nBuild yours: " + url;
-    document.getElementById("sh-mail").href = "mailto:?subject=" + encodeURIComponent("My Dream 18 in " + REGION) + "&body=" + encodeURIComponent(body);
-    document.getElementById("sh-copy").onclick = async () => {
-      try { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); }
+    const list = rows.filter((r) => r.c).map((r) => `#${r.n}  ${r.c.name} (${r.h.yards} yd par ${r.h.par})`).join("\n");
+    wireShareButtons({
+      surveyId: "dream18", picks: S.favs, title: "My Dream 18", text,
+      mailSubject: "My Dream 18 in " + REGION,
+      mailBody: (url) => text + "\n\n" + list + "\n\nSee it and build yours: " + url,
+      makeImage: () => drawCard(rows, par, yds), filename: "my-dream-18.png",
+    });
+  }
+
+  // ---------- personal share links: golfer-survey.com/r/<id> ----------
+  // Each share is a snapshot of the golfer's picks with first name only. The /r/ page is server-rendered,
+  // so Facebook, X and text messages show a preview image of the actual picks.
+  async function shareLink(surveyId, picks) {
+    const payload = JSON.stringify(picks);
+    S.shares = S.shares || {};
+    const c = S.shares[surveyId];
+    if (c && c.payload === payload) return SITE + "r/" + c.id;
+    const id = await rpc("create_share", { p_survey: surveyId, p_first: S.user.name.split(" ")[0], p_picks: picks });
+    S.shares[surveyId] = { payload, id }; save();
+    return SITE + "r/" + id;
+  }
+  function wireShareButtons(o) {
+    let url = SITE + "?utm_source=share";
+    const $ = (id) => document.getElementById(id);
+    const setLinks = () => {
+      $("sh-fb").href = "https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(url);
+      $("sh-x").href = "https://twitter.com/intent/tweet?text=" + encodeURIComponent(o.text) + "&url=" + encodeURIComponent(url);
+      $("sh-mail").href = "mailto:?subject=" + encodeURIComponent(o.mailSubject) + "&body=" + encodeURIComponent(o.mailBody(url));
+    };
+    setLinks();
+    if (Object.keys(o.picks).length) {
+      shareLink(o.surveyId, o.picks).then((u) => { url = u; if ($("sh-fb")) setLinks(); })
+        .catch((e) => console.warn("share link failed", e));
+    }
+    $("sh-copy").onclick = async () => {
+      try { await navigator.clipboard.writeText(o.text + " " + url); toast("Link copied"); }
       catch (e) {
         // Clipboard blocked: show the link in a selectable box instead of prompt()
         const box = document.createElement("input");
         box.value = url; box.readOnly = true; box.className = "copybox";
-        document.getElementById("sh-copy").replaceWith(box);
-        box.focus(); box.select();
+        $("sh-copy").replaceWith(box); box.focus(); box.select();
         toast("Select the link to copy it");
       }
     };
-    document.getElementById("sh-img").onclick = async () => {
-      const blob = await drawCard(rows, par, yds);
-      const file = new File([blob], "my-dream-18.png", { type: "image/png" });
+    $("sh-img").onclick = async () => {
+      const blob = await o.makeImage();
+      const file = new File([blob], o.filename, { type: "image/png" });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        try { await navigator.share({ files: [file], text: text + " " + url }); return; } catch (e) { if (e.name === "AbortError") return; }
+        try { await navigator.share({ files: [file], text: o.text + " " + url }); return; } catch (e) { if (e.name === "AbortError") return; }
       }
       const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob); a.download = "my-dream-18.png"; a.click();
+      a.href = URL.createObjectURL(blob); a.download = o.filename; a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 4000);
       toast("Image saved: post it to Instagram or TikTok");
     };
-    const nat = document.getElementById("sh-native");
     if (navigator.share) {
-      nat.hidden = false;
-      nat.onclick = () => navigator.share({ title: "My Dream 18", text, url }).catch(() => {});
+      const nb = $("sh-native"); nb.hidden = false;
+      nb.onclick = () => navigator.share({ title: o.title, text: o.text, url }).catch(() => {});
     }
   }
 
@@ -724,29 +756,14 @@
       <a class="btn secondary block" href="#s/${id}">Change my picks</a>
       <a class="btn block" href="#menu" style="margin-top:10px">Try another survey</a>`;
 
-    const url = SITE + "?utm_source=share&s=" + id;
     const list = [1, 2, 3, 4, 5].filter((r) => sv.ranks[r]).map((r) => `#${r} ${holeText(sv.ranks[r])}`);
     const text = `My ${s.title.replace(/^5 /, "top 5 ").toLowerCase()} in ${REGION}. Agree? Cast your own vote ⛳`;
-    document.getElementById("sh-fb").href = "https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(url);
-    document.getElementById("sh-x").href = "https://twitter.com/intent/tweet?text=" + encodeURIComponent(text) + "&url=" + encodeURIComponent(url);
-    document.getElementById("sh-mail").href = "mailto:?subject=" + encodeURIComponent(`My ${s.title} in ${REGION}`) +
-      "&body=" + encodeURIComponent(text + "\n\n" + list.join("\n") + "\n\nVote here: " + url);
-    document.getElementById("sh-copy").onclick = async () => {
-      try { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); }
-      catch (e) { const box = document.createElement("input"); box.value = url; box.readOnly = true; box.className = "copybox";
-        document.getElementById("sh-copy").replaceWith(box); box.focus(); box.select(); toast("Select the link to copy it"); }
-    };
-    document.getElementById("sh-img").onclick = async () => {
-      const blob = await drawTop5Card(s, sv);
-      const file = new File([blob], `my-${id}.png`, { type: "image/png" });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        try { await navigator.share({ files: [file], text: text + " " + url }); return; } catch (e) { if (e.name === "AbortError") return; }
-      }
-      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `my-${id}.png`; a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast("Image saved: post it to Instagram or TikTok");
-    };
-    if (navigator.share) { const nb = document.getElementById("sh-native"); nb.hidden = false;
-      nb.onclick = () => navigator.share({ title: s.title, text, url }).catch(() => {}); }
+    wireShareButtons({
+      surveyId: id, picks: sv.ranks, title: s.title, text,
+      mailSubject: `My ${s.title} in ${REGION}`,
+      mailBody: (url) => text + "\n\n" + list.join("\n") + "\n\nSee them and vote: " + url,
+      makeImage: () => drawTop5Card(s, sv), filename: `my-${id}.png`,
+    });
 
     syncRankings(id).then((st) => {
       const el = document.getElementById("savestatus"); if (!el) return;
