@@ -22,7 +22,7 @@
   // ---------- storage ----------
   function blank() {
     return { user: null, area: "county", access: "public", mode: "course", curHole: 1,
-             favs: {}, ratings: {}, flags: {}, submittedAt: null };
+             favs: {}, ratings: {}, flags: {}, submittedAt: null, surveys: {} };
   }
   function load() {
     try {
@@ -111,10 +111,13 @@
     nav.hidden = !S.user;
     if (!S.user && route !== "home") return renderHome();
     window.scrollTo(0, 0);
+    if (route === "menu") return renderMenu();
+    const sm = route.match(/^s\/([a-z0-9-]+)(\/results)?$/);
+    if (sm && surveyById(sm[1])) return sm[2] ? renderSurveyResults(sm[1]) : renderSurvey(sm[1]);
     if (route === "setup") return renderSetup();
     if (route === "vote") return S.mode === "hole" ? renderByHole() : renderByCourse();
     if (route === "results") return renderResults();
-    return S.user ? renderSetup() : renderHome();
+    return S.user ? renderMenu() : renderHome();
   }
 
   // ---------- home / registration ----------
@@ -145,7 +148,7 @@
       if (!/^\d{5}$/.test(zip)) return (err.textContent = "Please enter a 5-digit zip code.");
       S.user = { name, email, zip, joinedAt: new Date().toISOString() };
       save();
-      go("#setup");
+      go("#menu");
     });
   }
 
@@ -240,7 +243,7 @@
       <div class="hole">
         <div class="head"><span class="num">#${h.number}</span>${h.yards} yard par ${h.par}
           <span class="idx">· Index ${h.handicap}</span></div>
-        <p class="desc">${esc(h.description)}${h.description_status === "scorecard-draft" ? '<span class="draft">draft</span>' : ""}</p>
+        <p class="desc">${esc(h.description)}</p>
         <label class="check fav ${on ? "on" : ""}"><input type="checkbox" data-fav="${h.number}" ${on ? "checked" : ""}>
           <span>Yes. This is my favorite ${holeName(h.number)} in ${REGION}.</span></label>${other}
       </div>`;
@@ -261,6 +264,9 @@
     const removed = Object.keys(S.favs).filter((n) => S.favs[n] === id);
     removed.forEach((n) => delete S.favs[n]);
     Object.keys(S.ratings).filter((k) => k.startsWith(id + "-")).forEach((k) => delete S.ratings[k]);
+    Object.values(S.surveys || {}).forEach((sv) => Object.keys(sv.ranks || {}).forEach((r) => {
+      if (sv.ranks[r].split(":")[0] === id) { delete sv.ranks[r]; removed.push("rank"); }
+    }));
     save();
     if (removed.length) toast(`Removed ${removed.length} pick${removed.length > 1 ? "s" : ""} from ${courseById(id).name}`);
   }
@@ -330,7 +336,7 @@
         <summary><span>${esc(c.name)} <span class="sub">· ${h.yards} yard par ${h.par} · Index ${h.handicap}</span></span>
           <span>${fav ? "★" : "›"}</span></summary>
         <div class="inner">
-          <p class="desc">${esc(h.description)}${h.description_status === "scorecard-draft" ? '<span class="draft">draft</span>' : ""}</p>
+          <p class="desc">${esc(h.description)}</p>
           ${opt("fav", `Yes. This is my favorite ${holeName(n)} in ${REGION}.`, fav, "fav")}
         </div>
       </details>`;
@@ -397,7 +403,8 @@
 
       <p class="small muted" id="savestatus">Saving your ballot…</p>
       <div class="card" id="community"><h3>Community results</h3><p class="muted">Loading…</p></div>
-      <a class="btn secondary block" href="#vote">Change my picks</a>`;
+      <a class="btn secondary block" href="#vote">Change my picks</a>
+      <a class="btn block" href="#menu" style="margin-top:10px">Try another survey</a>`;
     wireShare(rows, par, yds);
     syncBallot().then((st) => {
       const el = document.getElementById("savestatus"); if (!el) return;
@@ -507,6 +514,278 @@
   }
   function fit(g, s, max) { if (g.measureText(s).width <= max) return s; while (s.length && g.measureText(s + "…").width > max) s = s.slice(0, -1); return s + "…"; }
   function roundRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+
+  // =====================================================================
+  // ---------- survey menu + Top 5 mini surveys ----------
+  // =====================================================================
+  const SURVEYS = [
+    { id: "dream18", title: "Build Your Dream 18", blurb: "Pick your favorite hole for every number, #1 through #18.", icon: "⛳" },
+    { id: "best-par3", title: "5 Best Par 3s", noun: "par 3", blurb: "Rank the five best par 3s in the county.", icon: "🎯", filter: (h) => h.par === 3 },
+    { id: "best-par5", title: "5 Best Par 5s", noun: "par 5", blurb: "Rank the five best three-shotters (or two, if you're long).", icon: "🏌️", filter: (h) => h.par === 5 },
+    { id: "best-closing", title: "5 Best Closing Holes", noun: "18th hole", blurb: "Which finishing holes are the best way to end a round?", icon: "🏁", filter: (h) => h.number === 18 },
+    { id: "best-starting", title: "5 Best Starting Holes", noun: "1st hole", blurb: "Which opening holes get a round off on the right foot?", icon: "🚩", filter: (h) => h.number === 1 },
+    { id: "hardest-closing", title: "5 Hardest Closing Holes", noun: "18th hole", blurb: "Which finishing holes wreck the most scorecards?", icon: "😬", filter: (h) => h.number === 18, hard: true },
+    { id: "hardest-starting", title: "5 Hardest Starting Holes", noun: "1st hole", blurb: "Which opening holes are the toughest way to start?", icon: "🥶", filter: (h) => h.number === 1, hard: true },
+  ];
+  const surveyById = (id) => SURVEYS.find((s) => s.id === id);
+  const svState = (id) => (S.surveys[id] = S.surveys[id] || { ranks: {}, mode: "course" });
+  const holeOf = (key) => { const [cid, n] = key.split(":"); const c = courseById(cid); return c ? { c, h: c.holes[+n - 1] } : null; };
+  const holeText = (key) => { const x = holeOf(key); return x ? `${x.c.name} #${x.h.number} · ${x.h.yards} yd par ${x.h.par}` : ""; };
+  const rankOf = (sv, key) => +(Object.keys(sv.ranks).find((r) => sv.ranks[r] === key) || 0);
+
+  function renderMenu() {
+    const status = (s) => {
+      if (s.id === "dream18") return favCount() ? `${favCount()} of 18 picked` : "Not started";
+      const n = Object.keys(svState(s.id).ranks).length;
+      return n ? `${n} of 5 picked` : "Not started";
+    };
+    const href = (s) => s.id === "dream18" ? (favCount() ? "#vote" : "#setup") : `#s/${s.id}`;
+    app.innerHTML = `
+      <h1>Pick a survey</h1>
+      <p class="lede">Hi ${esc(S.user.name.split(" ")[0])}! Vote in as many as you like: each one has its own community leaderboard.</p>
+      <div class="menu">
+        ${SURVEYS.map((s) => `
+          <a class="menu-card ${s.id === "dream18" ? "feature" : ""}" href="${href(s)}">
+            <span class="menu-icon" aria-hidden="true">${s.icon}</span>
+            <span class="menu-text"><b>${esc(s.title)}</b><span>${esc(s.blurb)}</span></span>
+            <span class="menu-status ${status(s) === "Not started" ? "" : "started"}">${status(s)}</span>
+          </a>`).join("")}
+      </div>
+      <p class="muted small">Courses: public courses in ${REGION}. Tick “Never played it” on any course to hide it from every survey.</p>`;
+  }
+
+  // ---------- one Top 5 survey ----------
+  function surveyHoles(s) {
+    // every matching hole on the ballot's courses ("never played" is handled by each view)
+    const out = [];
+    visibleCourses().forEach((c) => c.holes.forEach((h) => { if (s.filter(h)) out.push({ c, h, key: `${c.id}:${h.number}` }); }));
+    return out;
+  }
+  function slotsHtml(s, sv) {
+    return `<ol class="slots">${[1, 2, 3, 4, 5].map((r) => {
+      const key = sv.ranks[r];
+      return `<li class="${key ? "filled" : ""}"><span class="slot-n">#${r}</span>
+        <span class="slot-text">${key ? esc(holeText(key)) : `<i>Pick your #${r} ${esc(s.noun)}</i>`}</span>
+        ${key ? `<button type="button" class="slot-x" data-clear="${r}" aria-label="Clear #${r}">×</button>` : ""}</li>`;
+    }).join("")}</ol>`;
+  }
+  function rankButtonsHtml(sv, key) {
+    const mine = rankOf(sv, key);
+    return `<div class="ranks" role="group" aria-label="Rank this hole">
+      <span class="ranks-label">Rank it:</span>
+      ${[1, 2, 3, 4, 5].map((r) => `<button type="button" class="rank-btn ${mine === r ? "on" : sv.ranks[r] ? "taken" : ""}"
+        data-key="${key}" data-rank="${r}" aria-pressed="${mine === r}">${r}</button>`).join("")}</div>`;
+  }
+  function surveyHoleBody(sv, x) {
+    return `<p class="desc">${esc(x.h.description)}</p>${rankButtonsHtml(sv, x.key)}`;
+  }
+  function renderSurvey(id) {
+    const s = surveyById(id);
+    if (s.id === "dream18") return go(favCount() ? "#vote" : "#setup");
+    const sv = svState(id);
+    const holes = surveyHoles(s);
+    const playable = holes.filter((x) => S.flags[x.c.id] !== "never");
+    const n = Object.keys(sv.ranks).length;
+    let list;
+    if (sv.mode === "hole") {
+      list = playable.map((x) => {
+        const r = rankOf(sv, x.key);
+        return `<details class="option ${r ? "picked" : ""}" data-key="${x.key}">
+          <summary><span>${esc(x.c.name)} #${x.h.number} <span class="sub">· ${x.h.yards} yd par ${x.h.par} · Index ${x.h.handicap}</span></span>
+            <span>${r ? `<span class="rank-chip">#${r}</span>` : "›"}</span></summary>
+          <div class="inner">${surveyHoleBody(sv, x)}</div></details>`;
+      }).join("") || `<p class="muted">No holes to show. Untick “Never played it” on some courses in the course view.</p>`;
+    } else {
+      const byCourse = {};
+      holes.forEach((x) => (byCourse[x.c.id] = byCourse[x.c.id] || []).push(x));
+      list = Object.keys(byCourse).map((cid) => {
+        const c = courseById(cid), xs = byCourse[cid], never = S.flags[cid] === "never";
+        const picks = xs.filter((x) => rankOf(sv, x.key)).length;
+        return `<details class="course ${never ? "never" : ""}" data-id="${cid}">
+          <summary><div><h3>${esc(c.name)}</h3>
+            <div class="meta">${esc(c.city)} · ${xs.length} ${esc(s.noun)}${xs.length > 1 && !s.noun.endsWith("hole") ? "s" : ""}</div></div>
+            <div class="sum-right">${!never && picks ? `<span class="pill">${picks} ranked</span>` : ""}
+              <button type="button" class="never-btn" role="checkbox" aria-checked="${never}" aria-label="Never played ${esc(c.name)}"><span class="box">${never ? "✓" : ""}</span>Never played it</button>
+              <span class="chev">›</span></div></summary>
+          <div class="course-body">${xs.map((x) => `
+            <div class="hole" data-key="${x.key}">
+              <div class="head"><span class="num">#${x.h.number}</span>${x.h.yards} yard par ${x.h.par}
+                <span class="idx">· Index ${x.h.handicap}</span></div>
+              ${surveyHoleBody(sv, x)}</div>`).join("")}</div></details>`;
+      }).join("");
+    }
+    app.innerHTML = `
+      <p class="crumbs"><a href="#menu">‹ All surveys</a></p>
+      <h1>${esc(s.title)}</h1>
+      <p class="muted">${esc(s.blurb)} Tap a number to place a hole in your top 5.
+        <a href="#" id="svswitch">Switch to ${sv.mode === "hole" ? "voting by course" : `a list of every ${esc(s.noun)}`}</a></p>
+      <div class="slots-wrap" id="slots">${slotsHtml(s, sv)}
+        <div class="progress"><span><b>${n}</b> of 5 picked</span><div class="bar"><span style="width:${n * 20}%"></span></div></div></div>
+      <div id="svlist">${list}</div>
+      <button class="btn block" id="svdone">See my top 5</button>`;
+
+    document.getElementById("svswitch").onclick = (e) => { e.preventDefault(); sv.mode = sv.mode === "hole" ? "course" : "hole"; save(); renderSurvey(id); };
+    document.getElementById("svdone").onclick = () => {
+      if (!Object.keys(sv.ranks).length) return toast("Rank at least one hole first.");
+      go(`#s/${id}/results`);
+    };
+    document.getElementById("slots").onclick = (e) => {
+      const b = e.target.closest("[data-clear]"); if (!b) return;
+      delete sv.ranks[b.dataset.clear]; save(); rerenderSurvey(id);
+    };
+    document.getElementById("svlist").addEventListener("click", async (e) => {
+      const card = e.target.closest(".course");
+      const nb = e.target.closest(".never-btn");
+      if (nb && card) { e.preventDefault(); e.stopPropagation(); toggleNever(card.dataset.id); return rerenderSurvey(id, card.dataset.id); }
+      if (card && card.classList.contains("never") && e.target.closest("summary")) {
+        e.preventDefault(); return toast("Untick “Never played it” to rank this course's holes");
+      }
+      const rb = e.target.closest(".rank-btn"); if (!rb) return;
+      if (await setRank(s, sv, rb.dataset.key, +rb.dataset.rank)) rerenderSurvey(id);
+    });
+  }
+  function rerenderSurvey(id, anchorCourse) {
+    const openC = [...document.querySelectorAll(".course[open]")].map((d) => d.dataset.id);
+    const openH = [...document.querySelectorAll(".option[open]")].map((d) => d.dataset.key);
+    const y = window.scrollY;
+    renderSurvey(id);
+    openC.forEach((cid) => { const d = document.querySelector(`.course[data-id="${cid}"]`); if (d && !d.classList.contains("never")) d.open = true; });
+    openH.forEach((k) => { const d = document.querySelector(`.option[data-key="${k}"]`); if (d) d.open = true; });
+    window.scrollTo(0, y);
+  }
+  // Rule: each rank holds one hole and each hole holds one rank. Replacing a filled rank asks first.
+  async function setRank(s, sv, key, r) {
+    const cur = sv.ranks[r];
+    if (cur === key) { delete sv.ranks[r]; save(); return true; }
+    if (cur) {
+      const ok = await confirmBox(`Change your #${r} ${s.noun}?`,
+        `<p>Your #${r} is <b>${esc(holeText(cur))}</b>.</p><p>Replace it with <b>${esc(holeText(key))}</b>?</p>`,
+        `Keep ${esc(holeOf(cur).c.name)}`, `Make it #${r}`);
+      if (!ok) return true; // re-render to reset the button
+    }
+    const mine = rankOf(sv, key);
+    if (mine) delete sv.ranks[mine];       // moving this hole to a new rank
+    sv.ranks[r] = key;
+    delete S.flags[key.split(":")[0]];     // ranking a hole means they've played the course
+    save();
+    if (cur) toast(`#${r} is now ${holeOf(key).c.name} #${holeOf(key).h.number}`);
+    return true;
+  }
+  function confirmBox(title, bodyHtml, keepLabel, swapLabel) {
+    return new Promise((resolve) => {
+      const wrap = document.createElement("div");
+      wrap.className = "modal-bg";
+      wrap.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="mtitle2">
+        <h3 id="mtitle2">${title}</h3>${bodyHtml}
+        <div class="modal-btns"><button class="btn secondary" data-a="keep">${keepLabel}</button>
+        <button class="btn" data-a="swap">${swapLabel}</button></div></div>`;
+      const done = (v) => { wrap.remove(); document.removeEventListener("keydown", onKey); resolve(v); };
+      const onKey = (e) => { if (e.key === "Escape") done(false); };
+      wrap.addEventListener("click", (e) => {
+        if (e.target === wrap) return done(false);
+        const b = e.target.closest("button"); if (b) done(b.dataset.a === "swap");
+      });
+      document.addEventListener("keydown", onKey);
+      document.body.appendChild(wrap);
+      wrap.querySelector('[data-a="swap"]').focus();
+    });
+  }
+
+  // ---------- Top 5 results + sharing ----------
+  async function syncRankings(id) {
+    const sv = svState(id);
+    const payload = JSON.stringify(sv.ranks);
+    if (sv.syncedPayload === payload) return "saved";
+    try {
+      await rpc("submit_rankings", { p_name: S.user.name, p_email: S.user.email, p_zip: S.user.zip, p_survey: id, p_ranks: sv.ranks });
+      sv.syncedPayload = payload; save(); return "saved";
+    } catch (e) { console.warn("rankings sync failed", e); return "failed"; }
+  }
+  function renderSurveyResults(id) {
+    const s = surveyById(id), sv = svState(id);
+    const first = esc(S.user.name.split(" ")[0]);
+    app.innerHTML = `
+      <p class="crumbs"><a href="#menu">‹ All surveys</a></p>
+      <h1>${first}'s ${esc(s.title.replace(/^5 /, "Top 5 "))}</h1>
+      <p class="lede">${REGION}</p>
+      <ol class="slots result">${[1, 2, 3, 4, 5].map((r) => `<li class="${sv.ranks[r] ? "filled" : ""}"><span class="slot-n">#${r}</span>
+        <span class="slot-text">${sv.ranks[r] ? esc(holeText(sv.ranks[r])) : "<i>No pick</i>"}</span></li>`).join("")}</ol>
+      <p class="small muted" id="savestatus">Saving…</p>
+      <h2>Share your top 5</h2>
+      <div class="share">
+        <button class="btn" id="sh-native" hidden>Share…</button>
+        <a class="btn" id="sh-fb" target="_blank" rel="noopener">Facebook</a>
+        <a class="btn" id="sh-x" target="_blank" rel="noopener">X</a>
+        <a class="btn" id="sh-mail">Email</a>
+        <button class="btn" id="sh-img">Image for Instagram / TikTok</button>
+        <button class="btn secondary" id="sh-copy">Copy link</button>
+      </div>
+      <div class="card" id="community"><h3>Community results</h3><p class="muted">Loading…</p></div>
+      <a class="btn secondary block" href="#s/${id}">Change my picks</a>
+      <a class="btn block" href="#menu" style="margin-top:10px">Try another survey</a>`;
+
+    const url = SITE + "?utm_source=share&s=" + id;
+    const list = [1, 2, 3, 4, 5].filter((r) => sv.ranks[r]).map((r) => `#${r} ${holeText(sv.ranks[r])}`);
+    const text = `My ${s.title.replace(/^5 /, "top 5 ").toLowerCase()} in ${REGION}. Agree? Cast your own vote ⛳`;
+    document.getElementById("sh-fb").href = "https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(url);
+    document.getElementById("sh-x").href = "https://twitter.com/intent/tweet?text=" + encodeURIComponent(text) + "&url=" + encodeURIComponent(url);
+    document.getElementById("sh-mail").href = "mailto:?subject=" + encodeURIComponent(`My ${s.title} in ${REGION}`) +
+      "&body=" + encodeURIComponent(text + "\n\n" + list.join("\n") + "\n\nVote here: " + url);
+    document.getElementById("sh-copy").onclick = async () => {
+      try { await navigator.clipboard.writeText(text + " " + url); toast("Link copied"); }
+      catch (e) { const box = document.createElement("input"); box.value = url; box.readOnly = true; box.className = "copybox";
+        document.getElementById("sh-copy").replaceWith(box); box.focus(); box.select(); toast("Select the link to copy it"); }
+    };
+    document.getElementById("sh-img").onclick = async () => {
+      const blob = await drawTop5Card(s, sv);
+      const file = new File([blob], `my-${id}.png`, { type: "image/png" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file], text: text + " " + url }); return; } catch (e) { if (e.name === "AbortError") return; }
+      }
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `my-${id}.png`; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast("Image saved: post it to Instagram or TikTok");
+    };
+    if (navigator.share) { const nb = document.getElementById("sh-native"); nb.hidden = false;
+      nb.onclick = () => navigator.share({ title: s.title, text, url }).catch(() => {}); }
+
+    syncRankings(id).then((st) => {
+      const el = document.getElementById("savestatus"); if (!el) return;
+      el.innerHTML = st === "saved" ? "✓ Your picks are saved. Change them anytime; your latest picks count."
+        : '⚠️ We couldn\'t save your picks just now. <a href="#" onclick="location.reload();return false">Try again</a>.';
+    }).then(() => loadSurveyCommunity(id));
+  }
+  async function loadSurveyCommunity(id) {
+    const box = document.getElementById("community"); if (!box) return;
+    let R; try { R = await rpc("get_survey_results", { p_survey: id }); }
+    catch (e) { box.innerHTML = '<h3>Community results</h3><p class="muted">Results are unavailable right now.</p>'; return; }
+    const sv = svState(id), mine = new Set(Object.values(sv.ranks));
+    const rows = (R.holes || []).filter((x) => courseById(x.course)).slice(0, 10);
+    box.innerHTML = `<h3>Community results</h3>
+      <p class="muted">${R.voters} golfer${R.voters === 1 ? " has" : "s have"} voted. A #1 vote earns 5 points, #5 earns 1. ✓ = in your top 5.</p>
+      ${rows.length ? `<table class="score"><thead><tr><th>#</th><th>Hole</th><th style="text-align:right">Points</th></tr></thead><tbody>
+        ${rows.map((x, i) => `<tr><td class="n">${i + 1}</td><td>${esc(holeText(`${x.course}:${x.hole}`))}${mine.has(`${x.course}:${x.hole}`) ? " ✓" : ""}</td>
+          <td class="r">${x.points}</td></tr>`).join("")}</tbody></table>` : '<p class="muted">No votes yet.</p>'}`;
+  }
+  function drawTop5Card(s, sv) {
+    const W = 1080, H = 1350, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    const g = cv.getContext("2d");
+    g.fillStyle = "#1f4d36"; g.fillRect(0, 0, W, H);
+    g.fillStyle = "#fff"; g.textAlign = "center";
+    g.font = "bold 66px Georgia, serif"; g.fillText(`${S.user.name.split(" ")[0]}'s ${s.title.replace(/^5 /, "Top 5 ")}`.slice(0, 34), W / 2, 150);
+    g.font = "36px -apple-system, Helvetica, Arial, sans-serif"; g.fillStyle = "#d9e8dd"; g.fillText(REGION, W / 2, 210);
+    [1, 2, 3, 4, 5].forEach((r, i) => {
+      const y = 290 + i * 170;
+      g.fillStyle = "#eef3ea"; roundRect(g, 70, y, W - 140, 140, 24); g.fill();
+      g.fillStyle = "#b8892b"; g.font = "bold 72px Georgia, serif"; g.textAlign = "left"; g.fillText(`${r}`, 110, y + 95);
+      const x = sv.ranks[r] ? holeOf(sv.ranks[r]) : null;
+      g.fillStyle = "#1c2420"; g.font = "bold 40px -apple-system, Helvetica, Arial, sans-serif";
+      g.fillText(x ? fit(g, `${x.c.name} #${x.h.number}`, 780) : "—", 200, y + 65);
+      if (x) { g.fillStyle = "#5d6b63"; g.font = "32px -apple-system, Helvetica, Arial, sans-serif"; g.fillText(`${x.h.yards} yards · par ${x.h.par}`, 200, y + 112); }
+    });
+    g.fillStyle = "#fff"; g.textAlign = "center"; g.font = "bold 44px Georgia, serif";
+    g.fillText("Vote yours ⛳ golfer-survey.com", W / 2, 1265);
+    return new Promise((res) => cv.toBlob(res, "image/png"));
+  }
 
   // ---------- boot ----------
   fetch("/data/courses.json", { cache: "no-cache" })

@@ -150,3 +150,37 @@ table.score td.empty { color: #9aa69f; font-style: italic; }
 .course.never > summary { cursor: default; }
 .course.never .chev { visibility: hidden; }
 @media (max-width: 520px) { .course > summary { align-items: flex-start; } .sum-right { flex-direction: column-reverse; align-items: flex-end; gap: 2px; } }
+
+/* survey menu */
+.menu { display: grid; gap: 12px; margin: 18px 0; }
+.menu-card { display: flex; align-items: center; gap: 14px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+             padding: 16px; text-decoration: none; color: var(--ink); }
+.menu-card:hover { border-color: var(--green); box-shadow: 0 2px 10px rgba(31,77,54,.08); }
+.menu-card.feature { border: 2px solid var(--green); }
+.menu-icon { font-size: 30px; flex: none; width: 40px; text-align: center; }
+.menu-text { flex: 1; display: flex; flex-direction: column; }
+.menu-text b { font-family: var(--serif); color: var(--green); font-size: 18px; }
+.menu-text span { font-size: 14px; color: var(--muted); }
+.menu-status { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: #eceeed; color: #6d756f; white-space: nowrap; }
+.menu-status.started { background: #fbf3df; color: #7a5a17; }
+.crumbs { margin: 0 0 4px; font-size: 14px; }
+.crumbs a { text-decoration: none; }
+
+/* top-5 slots */
+.slots-wrap { position: sticky; top: 52px; z-index: 5; background: var(--fairway); padding: 8px 0 2px; }
+.slots { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 6px; }
+.slots li { display: flex; align-items: center; gap: 10px; background: #fff; border: 1.5px dashed #b9c6b3; border-radius: 10px; padding: 8px 12px; min-height: 44px; }
+.slots li.filled { border: 1.5px solid var(--gold); background: #fbf3df; }
+.slot-n { font-family: var(--serif); font-weight: bold; color: var(--gold); font-size: 20px; width: 34px; flex: none; }
+.slot-text { flex: 1; font-size: 15px; }
+.slot-text i { color: #8a958e; }
+.slot-x { border: 0; background: none; font-size: 22px; color: var(--muted); cursor: pointer; padding: 0 4px; }
+.slots.result li { min-height: 52px; }
+.ranks { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 4px 0 2px; }
+.ranks-label { font-size: 14px; color: var(--muted); margin-right: 2px; }
+.rank-btn { width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--green); background: #fff; color: var(--green);
+            font-weight: 700; font-size: 16px; cursor: pointer; }
+.rank-btn.taken { border-color: #c9d3c5; color: #9aa69f; }
+.rank-btn.on { background: var(--gold); border-color: var(--gold); color: #fff; }
+.rank-chip { background: var(--gold); color: #fff; border-radius: 999px; padding: 2px 9px; font-size: 13px; }
+@media (max-width: 520px) { .slots-wrap { position: static; } .slots li { padding: 6px 10px; min-height: 38px; } .slot-text { font-size: 14px; } }
