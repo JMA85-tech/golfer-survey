@@ -135,6 +135,7 @@
       return renderHome();
     }
     window.scrollTo(0, 0);
+    if (!S.user) return renderHome();
     if (route === "where" || !S.county) return renderWhere();
     if (route === "menu") return renderMenu();
     const sm = route.match(/^s\/([a-z0-9-]+)(\/results)?$/);
