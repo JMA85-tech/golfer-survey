@@ -127,7 +127,7 @@
   function renderHome() {
     app.innerHTML = `
       <section class="card hero">
-        <div class="flag" aria-hidden="true">⛳</div>
+        <img class="hero-logo" src="/assets/logo.png" alt="Golfer Survey" width="1000" height="294">
         <h1>Build Your Dream 18</h1>
         <p class="lede">Which course in ${REGION} has the best opening hole? The best 6th? The best finisher?
         Pick your favorite hole for every number, #1 through #18, then share your Dream 18 and see how it stacks up.</p>
@@ -522,17 +522,17 @@
     const W = 1080, H = 1350, cv = document.createElement("canvas");
     cv.width = W; cv.height = H;
     const g = cv.getContext("2d");
-    g.fillStyle = "#1f4d36"; g.fillRect(0, 0, W, H);
+    g.fillStyle = "#0b1f45"; g.fillRect(0, 0, W, H);
     g.fillStyle = "#eef3ea"; roundRect(g, 50, 230, W - 100, 960, 28); g.fill();
     g.fillStyle = "#fff"; g.textAlign = "center";
-    g.font = "bold 72px Georgia, serif"; g.fillText(`${S.user.name.split(" ")[0]}'s Dream 18`, W / 2, 120);
+    g.font = "bold 72px -apple-system, Helvetica, Arial, sans-serif"; g.fillText(`${S.user.name.split(" ")[0]}'s Dream 18`, W / 2, 120);
     g.font = "36px -apple-system, Helvetica, Arial, sans-serif"; g.fillStyle = "#d9e8dd";
     g.fillText(`${REGION}${par ? `  ·  Par ${par}  ·  ${fmt(yds)} yds` : ""}`, W / 2, 180);
     g.textAlign = "left";
     const rowH = 50, top = 285;
     rows.forEach((r, i) => {
       const y = top + i * rowH + (i >= 9 ? 14 : 0);
-      g.fillStyle = "#1f4d36"; g.font = "bold 32px Georgia, serif"; g.fillText(String(r.n), 90, y);
+      g.fillStyle = "#0b1f45"; g.font = "bold 32px -apple-system, Helvetica, Arial, sans-serif"; g.fillText(String(r.n), 90, y);
       g.font = "30px -apple-system, Helvetica, Arial, sans-serif";
       if (r.c) {
         g.fillStyle = "#1c2420"; g.fillText(fit(g, r.c.name, 600), 160, y);
@@ -541,7 +541,7 @@
       if (i === 8) { g.fillStyle = "#c7d4c3"; g.fillRect(90, y + 22, W - 180, 2); }
     });
     g.fillStyle = "#fff"; g.textAlign = "center";
-    g.font = "bold 44px Georgia, serif"; g.fillText("Build yours ⛳ golfer-survey.com", W / 2, 1275);
+    g.font = "bold 44px -apple-system, Helvetica, Arial, sans-serif"; g.fillText("Build yours · golfer-survey.com", W / 2, 1275);
     return new Promise((res) => cv.toBlob(res, "image/png"));
   }
   function fit(g, s, max) { if (g.measureText(s).width <= max) return s; while (s.length && g.measureText(s + "…").width > max) s = s.slice(0, -1); return s + "…"; }
@@ -551,14 +551,25 @@
   // ---------- survey menu + Top 5 mini surveys ----------
   // =====================================================================
   const SURVEYS = [
-    { id: "dream18", title: "Build Your Dream 18", blurb: "Pick your favorite hole for every number, #1 through #18.", icon: "⛳" },
-    { id: "best-par3", title: "5 Best Par 3s", noun: "par 3", blurb: "Rank the five best par 3s in the county.", icon: "🎯", filter: (h) => h.par === 3 },
-    { id: "best-par5", title: "5 Best Par 5s", noun: "par 5", blurb: "Rank the five best three-shotters (or two, if you're long).", icon: "🏌️", filter: (h) => h.par === 5 },
-    { id: "best-closing", title: "5 Best Closing Holes", noun: "18th hole", blurb: "Which finishing holes are the best way to end a round?", icon: "🏁", filter: (h) => h.number === 18 },
-    { id: "best-starting", title: "5 Best Starting Holes", noun: "1st hole", blurb: "Which opening holes get a round off on the right foot?", icon: "🚩", filter: (h) => h.number === 1 },
-    { id: "hardest-closing", title: "5 Hardest Closing Holes", noun: "18th hole", blurb: "Which finishing holes wreck the most scorecards?", icon: "😬", filter: (h) => h.number === 18, hard: true },
-    { id: "hardest-starting", title: "5 Hardest Starting Holes", noun: "1st hole", blurb: "Which opening holes are the toughest way to start?", icon: "🥶", filter: (h) => h.number === 1, hard: true },
+    { id: "dream18", title: "Build Your Dream 18", blurb: "Pick your favorite hole for every number, #1 through #18." },
+    { id: "best-par3", title: "5 Best Par 3s", noun: "par 3", blurb: "Rank the five best par 3s in the county.", filter: (h) => h.par === 3 },
+    { id: "best-par5", title: "5 Best Par 5s", noun: "par 5", blurb: "Rank the five best three-shotters (or two, if you're long).", filter: (h) => h.par === 5 },
+    { id: "best-closing", title: "5 Best Closing Holes", noun: "18th hole", blurb: "Which finishing holes are the best way to end a round?", filter: (h) => h.number === 18 },
+    { id: "best-starting", title: "5 Best Starting Holes", noun: "1st hole", blurb: "Which opening holes get a round off on the right foot?", filter: (h) => h.number === 1 },
+    { id: "hardest-closing", title: "5 Hardest Closing Holes", noun: "18th hole", blurb: "Which finishing holes wreck the most scorecards?", filter: (h) => h.number === 18, hard: true },
+    { id: "hardest-starting", title: "5 Hardest Starting Holes", noun: "1st hole", blurb: "Which opening holes are the toughest way to start?", filter: (h) => h.number === 1, hard: true },
   ];
+  // one monochrome line-icon set (24px grid, 1.8 stroke) for the survey menu
+  const ICONS = {
+    "dream18": '<path d="M7 21V3"/><path d="M7 4h10l-2.5 3.5L17 11H7"/><path d="M3.5 21h9"/>',
+    "best-par3": '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+    "best-par5": '<circle cx="5" cy="19" r="2"/><path d="M7 19h5a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6"/><path d="M18 3v8"/><path d="M18 3.5l3.5 1.75L18 7"/>',
+    "best-closing": '<path d="M5 21V3"/><rect x="5" y="4" width="14" height="9" rx="1"/><path d="M9.7 4v9M14.3 4v9M5 8.5h14"/>',
+    "best-starting": '<circle cx="12" cy="6" r="3.5"/><path d="M7.5 11h9l-3 2.5V21h-3v-7.5z"/>',
+    "hardest-closing": '<path d="M2 20 9 9l4 6 3-4 6 9z"/><path d="M9 9V3l4.5 1.5L9 6"/>',
+    "hardest-starting": '<path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5"/><path d="M12 17.3v.2"/>',
+  };
+  const iconSvg = (id) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[id] || ""}</svg>`;
   const surveyById = (id) => SURVEYS.find((s) => s.id === id);
   const svState = (id) => (S.surveys[id] = S.surveys[id] || { ranks: {}, mode: "course" });
   const holeOf = (key) => { const [cid, n] = key.split(":"); const c = courseById(cid); return c ? { c, h: c.holes[+n - 1] } : null; };
@@ -578,7 +589,7 @@
       <div class="menu">
         ${SURVEYS.map((s) => `
           <a class="menu-card ${s.id === "dream18" ? "feature" : ""}" href="${href(s)}">
-            <span class="menu-icon" aria-hidden="true">${s.icon}</span>
+            <span class="menu-icon" aria-hidden="true">${iconSvg(s.id)}</span>
             <span class="menu-text"><b>${esc(s.title)}</b><span>${esc(s.blurb)}</span></span>
             <span class="menu-status ${status(s) === "Not started" ? "" : "started"}">${status(s)}</span>
           </a>`).join("")}
@@ -786,21 +797,21 @@
   function drawTop5Card(s, sv) {
     const W = 1080, H = 1350, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
     const g = cv.getContext("2d");
-    g.fillStyle = "#1f4d36"; g.fillRect(0, 0, W, H);
+    g.fillStyle = "#0b1f45"; g.fillRect(0, 0, W, H);
     g.fillStyle = "#fff"; g.textAlign = "center";
-    g.font = "bold 66px Georgia, serif"; g.fillText(`${S.user.name.split(" ")[0]}'s ${s.title.replace(/^5 /, "Top 5 ")}`.slice(0, 34), W / 2, 150);
+    g.font = "bold 66px -apple-system, Helvetica, Arial, sans-serif"; g.fillText(`${S.user.name.split(" ")[0]}'s ${s.title.replace(/^5 /, "Top 5 ")}`.slice(0, 34), W / 2, 150);
     g.font = "36px -apple-system, Helvetica, Arial, sans-serif"; g.fillStyle = "#d9e8dd"; g.fillText(REGION, W / 2, 210);
     [1, 2, 3, 4, 5].forEach((r, i) => {
       const y = 290 + i * 170;
       g.fillStyle = "#eef3ea"; roundRect(g, 70, y, W - 140, 140, 24); g.fill();
-      g.fillStyle = "#b8892b"; g.font = "bold 72px Georgia, serif"; g.textAlign = "left"; g.fillText(`${r}`, 110, y + 95);
+      g.fillStyle = "#3fae14"; g.font = "bold 72px -apple-system, Helvetica, Arial, sans-serif"; g.textAlign = "left"; g.fillText(`${r}`, 110, y + 95);
       const x = sv.ranks[r] ? holeOf(sv.ranks[r]) : null;
       g.fillStyle = "#1c2420"; g.font = "bold 40px -apple-system, Helvetica, Arial, sans-serif";
       g.fillText(x ? fit(g, `${x.c.name} #${x.h.number}`, 780) : "—", 200, y + 65);
       if (x) { g.fillStyle = "#5d6b63"; g.font = "32px -apple-system, Helvetica, Arial, sans-serif"; g.fillText(`${x.h.yards} yards · par ${x.h.par}`, 200, y + 112); }
     });
-    g.fillStyle = "#fff"; g.textAlign = "center"; g.font = "bold 44px Georgia, serif";
-    g.fillText("Vote yours ⛳ golfer-survey.com", W / 2, 1265);
+    g.fillStyle = "#fff"; g.textAlign = "center"; g.font = "bold 44px -apple-system, Helvetica, Arial, sans-serif";
+    g.fillText("Vote yours · golfer-survey.com", W / 2, 1265);
     return new Promise((res) => cv.toBlob(res, "image/png"));
   }
 

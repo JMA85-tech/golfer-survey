@@ -89,10 +89,12 @@ function page({ title, desc, image, canonical, body }) {
 <meta name="twitter:title" content="${esc(title)}">
 <meta name="twitter:description" content="${esc(desc)}">
 <meta name="twitter:image" content="${esc(image)}">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⛳</text></svg>">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/icon-32.png">
+<link rel="apple-touch-icon" href="/assets/icon-180.png">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
 </head><body>
-<header class="top"><a class="brand" href="/"><span class="flag" aria-hidden="true">⛳</span> Golfer Survey</a></header>
+<header class="top"><a class="brand" href="/"><img src="/assets/logo.png" alt="Golfer Survey" width="1000" height="294"></a></header>
 <main>${body}</main>
 <footer class="foot">
   <p>Shared by a golfer who voted. Only first names are shown on share pages.</p>

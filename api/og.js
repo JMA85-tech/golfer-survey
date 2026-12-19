@@ -4,7 +4,7 @@ import { getShare, getCourses, shareRows, SURVEYS, REGION, fmt } from "./_shared
 
 export const config = { runtime: "edge" };
 
-const GREEN = "#1f4d36", FAIRWAY = "#eef3ea", GOLD = "#b8892b", PALE = "#d9e8dd", INK = "#1c2420", MUTED = "#5d6b63";
+const GREEN = "#0b1f45", FAIRWAY = "#ffffff", GOLD = "#23820a", PALE = "#c9d3e6", INK = "#14213b", MUTED = "#5b6678";
 
 // tiny element builder (no JSX build step)
 const h = (type, style, ...children) => {
@@ -23,7 +23,7 @@ const clip = (s, n) => (s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s);
 
 function header(title, sub) {
   return h("div", { flexDirection: "column", alignItems: "center", marginBottom: 22 },
-    h("div", { fontFamily: "Merriweather", fontSize: 50, color: "#fff" }, title),
+    h("div", { fontFamily: "Inter", fontWeight: 700, fontSize: 48, color: "#fff" }, title),
     h("div", { fontSize: 24, color: PALE, marginTop: 6 }, sub));
 }
 const footer = h("div", { position: "absolute", bottom: 22, left: 0, right: 0, justifyContent: "center", fontSize: 22, color: PALE },
@@ -35,7 +35,7 @@ function top5(share, rows) {
     header(clip(`${share.first}'s ${s.title}`, 34), REGION),
     h("div", { flexDirection: "column", width: 1040 },
       rows.map((r) => h("div", { alignItems: "center", background: FAIRWAY, borderRadius: 16, padding: "10px 24px", marginBottom: 10, height: 74 },
-        h("div", { fontFamily: "Merriweather", fontSize: 40, color: GOLD, width: 62 }, String(r.rank)),
+        h("div", { fontFamily: "Inter", fontWeight: 700, fontSize: 38, color: GOLD, width: 62 }, String(r.rank)),
         r.course
           ? h("div", { flexDirection: "column" },
               h("div", { fontSize: 29, fontWeight: 700, color: INK }, clip(`${r.course} #${r.hole}`, 46)),
@@ -49,7 +49,7 @@ function dream18(share, rows) {
   const par = picked.reduce((a, r) => a + r.par, 0), yds = picked.reduce((a, r) => a + r.yards, 0);
   const col = (list) => h("div", { flexDirection: "column", width: 528, background: FAIRWAY, borderRadius: 16, padding: "10px 18px" },
     list.map((r) => h("div", { alignItems: "center", height: 39 },
-      h("div", { fontFamily: "Merriweather", fontSize: 21, color: GOLD, width: 40 }, String(r.rank)),
+      h("div", { fontFamily: "Inter", fontWeight: 700, fontSize: 20, color: GOLD, width: 40 }, String(r.rank)),
       h("div", { fontSize: 20, fontWeight: 700, color: r.course ? INK : MUTED, flexGrow: 1 }, r.course ? clip(shortName(r.course), 32) : "—"),
       h("div", { fontSize: 18, color: MUTED }, r.course ? `${r.yards} · ${r.par}` : ""))));
   return [
@@ -62,7 +62,7 @@ function dream18(share, rows) {
 function generic() {
   const list = ["Dream 18", "Best Par 3s", "Best Par 5s", "Best Starting Holes", "Best Closing Holes", "Hardest Holes"];
   return [
-    h("div", { fontSize: 28, color: GOLD, letterSpacing: 6, marginTop: 110, marginBottom: 10 }, "GOLFER SURVEY"),
+    h("div", { fontSize: 28, color: "#7fd35a", letterSpacing: 6, marginTop: 110, marginBottom: 10 }, "GOLFER SURVEY"),
     header("Build Your Dream 18", `The best public holes in ${REGION}, picked by golfers`),
     h("div", { flexWrap: "wrap", justifyContent: "center", width: 1000, marginTop: 10 },
       list.map((t) => h("div", { background: FAIRWAY, color: GREEN, fontSize: 26, fontWeight: 700, borderRadius: 999, padding: "10px 24px", margin: 8 }, t))),
