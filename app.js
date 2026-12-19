@@ -12,7 +12,16 @@
     method: "POST", headers: { apikey: DB_KEY, "Content-Type": "application/json" }, body: JSON.stringify(body || {}),
   }).then(async (r) => { const t = await r.text(); if (!r.ok) throw new Error(t); return t ? JSON.parse(t) : null; });
   const KEY = "gs_dream18_v2"; // bumped 2026-12-14 after clearing test votes: every browser starts fresh
-  const REGION = "Palm Beach County";
+  // Counties offered at sign-up. A county goes live automatically once its courses are in data/courses.json.
+  const COUNTIES = [
+    { id: "Palm Beach", name: "Palm Beach County" },
+    { id: "Broward", name: "Broward County" },
+    { id: "Miami-Dade", name: "Miami-Dade County" },
+    { id: "Martin", name: "Martin County" },
+  ];
+  const ACCESS = [{ id: "public", name: "Public courses" }, { id: "private", name: "Private courses" }];
+  const countyName = (id) => (COUNTIES.find((c) => c.id === id) || { name: id || "" }).name;
+  const region = () => countyName(S.county) || "South Florida";
   const app = document.getElementById("app");
   const nav = document.getElementById("topnav");
 
@@ -21,14 +30,17 @@
 
   // ---------- storage ----------
   function blank() {
-    return { user: null, area: "county", access: "public", mode: "course", curHole: 1,
-             favs: {}, ratings: {}, flags: {}, submittedAt: null, surveys: {} };
+    return { user: null, county: null, access: "public", mode: "course", curHole: 1,
+             favs: {}, ratings: {}, flags: {}, submittedAt: null, surveys: {}, byCounty: {} };
   }
   function load() {
     try {
       const st = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY)) || {});
       // "none" and "dog" course flags were retired; only "never" remains
       Object.keys(st.flags).forEach((k) => { if (st.flags[k] !== "never") delete st.flags[k]; });
+      if (st.user && !st.county) st.county = "Palm Beach"; // voted before counties existed
+      if (st.access !== "public" && st.access !== "private") st.access = "public";
+      delete st.area;
       return st;
     }
     catch (e) { return blank(); }
@@ -46,7 +58,16 @@
   const favCount = () => Object.keys(S.favs).length;
 
   function visibleCourses() {
-    return COURSES.filter((c) => S.access === "both" || c.access === S.access);
+    return COURSES.filter((c) => c.county === S.county && c.access === S.access);
+  }
+  const liveCount = (county, access) => COURSES.filter((c) => c.county === county && c.access === access).length;
+  // Each county keeps its own ballot, Top 5 picks and "never played" ticks.
+  function switchCounty(county, access) {
+    if (county === S.county && access === S.access) return;
+    if (S.county) S.byCounty[S.county + "|" + S.access] = { favs: S.favs, surveys: S.surveys, flags: S.flags, submittedAt: S.submittedAt };
+    const saved = S.byCounty[county + "|" + access] || { favs: {}, surveys: {}, flags: {}, submittedAt: null };
+    Object.assign(S, saved, { county, access, curHole: 1 });
+    save();
   }
   function toast(msg) {
     const t = document.createElement("div");
@@ -114,6 +135,7 @@
       return renderHome();
     }
     window.scrollTo(0, 0);
+    if (route === "where" || !S.county) return renderWhere();
     if (route === "menu") return renderMenu();
     const sm = route.match(/^s\/([a-z0-9-]+)(\/results)?$/);
     if (sm && surveyById(sm[1])) return sm[2] ? renderSurveyResults(sm[1]) : renderSurvey(sm[1]);
@@ -129,7 +151,7 @@
       <section class="card hero">
         <img class="hero-logo" src="/assets/logo.png" alt="Golfer Survey" width="1000" height="294">
         <h1>Build Your Dream 18</h1>
-        <p class="lede">Which course in ${REGION} has the best opening hole? The best 6th? The best finisher?
+        <p class="lede">Which course in ${region()} has the best opening hole? The best 6th? The best finisher?
         Pick your favorite hole for every number, #1 through #18, then share your Dream 18 and see how it stacks up.</p>
       </section>
       <form class="card" id="reg" novalidate>
@@ -153,31 +175,66 @@
       save();
       let next = "#menu";
       try { next = sessionStorage.getItem("gs_next") || next; sessionStorage.removeItem("gs_next"); } catch (e) { /* ignore */ }
-      go(/^#(s\/[a-z0-9-]+|setup|menu)$/.test(next) ? next : "#menu");
+      try { sessionStorage.setItem("gs_next", /^#(s\/[a-z0-9-]+|setup|menu)$/.test(next) ? next : "#menu"); } catch (e) { /* ignore */ }
+      go("#where");
     });
+  }
+
+  // ---------- where do you play? ----------
+  function renderWhere() {
+    let county = S.county && liveCount(S.county, S.access) ? S.county : "Palm Beach";
+    let access = S.access || "public";
+    const first = !S.county;
+    const opt = (name, value, label, sub, live, on) => `
+      <label class="pick ${live ? "" : "soon"} ${on ? "on" : ""}">
+        <input type="radio" name="${name}" value="${esc(value)}" ${on ? "checked" : ""} ${live ? "" : "disabled"}>
+        <span class="pick-text"><b>${esc(label)}</b><span>${sub}</span></span>
+        ${live ? "" : '<span class="menu-status">Coming soon</span>'}
+      </label>`;
+    const draw = () => {
+      app.innerHTML = `
+        <h1>Where do you play?</h1>
+        <p class="lede">Pick your county and the kind of courses you want to vote on. You can change this anytime.</p>
+        <div class="card">
+          <h2 style="margin-top:0">County</h2>
+          <div class="picks" id="county">${COUNTIES.map((c) => {
+            const n = liveCount(c.id, access);
+            return opt("county", c.id, c.name, n ? `${n} ${access} course${n > 1 ? "s" : ""}` : "Courses being added", n > 0, county === c.id);
+          }).join("")}</div>
+        </div>
+        <div class="card">
+          <h2 style="margin-top:0">Courses</h2>
+          <div class="picks" id="access">${ACCESS.map((a) => {
+            const n = COURSES.filter((c) => c.access === a.id).length;
+            return opt("access", a.id, a.name, a.id === "public" ? "Open to everyone: municipal, county and daily-fee courses" : "Member clubs", n > 0, access === a.id);
+          }).join("")}</div>
+        </div>
+        <button class="btn block" id="wherego">${first ? "Continue" : "Save"}</button>`;
+      app.querySelectorAll('input[name="county"]').forEach((i) => i.addEventListener("change", () => { county = i.value; draw(); }));
+      app.querySelectorAll('input[name="access"]').forEach((i) => i.addEventListener("change", () => { access = i.value; draw(); }));
+      document.getElementById("wherego").addEventListener("click", () => {
+        if (!liveCount(county, access)) return toast("Those courses aren't on the site yet.");
+        switchCounty(county, access);
+        let next = "#menu";
+        try { next = sessionStorage.getItem("gs_next") || next; sessionStorage.removeItem("gs_next"); } catch (e) { /* ignore */ }
+        go(next === "#where" ? "#menu" : next);
+      });
+    };
+    draw();
   }
 
   // ---------- setup ----------
   function renderSetup() {
-    const areas = [["city", "City"], ["county", "County"], ["state", "State"], ["country", "Country"], ["world", "The World"]];
-    const access = [["public", "Public courses"], ["private", "Private courses"], ["both", "Both"]];
     app.innerHTML = `
       <h1>Hi ${esc(S.user.name.split(" ")[0])} 👋</h1>
       <p class="lede">Set up your ballot.</p>
       <div class="card">
-        <h3>1. Choose your area</h3>
-        <div class="seg" id="area">${areas.map(([v, l]) =>
-          `<button type="button" data-v="${v}" aria-pressed="${S.area === v}" ${v !== "county" ? "disabled" : ""}>${l}${v !== "county" ? '<span class="soon">soon</span>' : ""}</button>`).join("")}</div>
-        <p class="muted small">Now voting: <b>${REGION}, Florida</b>. More areas are coming.</p>
-      </div>
-      <div class="card">
-        <h3>2. Which courses?</h3>
-        <div class="seg" id="access">${access.map(([v, l]) =>
-          `<button type="button" data-v="${v}" aria-pressed="${S.access === v}">${l}</button>`).join("")}</div>
+        <h3>Voting in</h3>
+        <p style="margin:6px 0 0"><b>${region()}</b> · ${S.access === "public" ? "Public" : "Private"} courses · <a href="#where">Change</a></p>
         <p class="muted small" id="acc-note"></p>
       </div>
       <div class="card">
-        <h3>3. How do you want to vote?</h3>
+        <h3>How do you want to vote?</h3>
         <div class="seg" id="mode">
           <button type="button" data-v="course" aria-pressed="${S.mode === "course"}">By course</button>
           <button type="button" data-v="hole" aria-pressed="${S.mode === "hole"}">By hole</button>
@@ -190,7 +247,7 @@
       const n = visibleCourses().length;
       document.getElementById("acc-note").textContent = n
         ? `${n} course${n > 1 ? "s" : ""} on the ballot so far.`
-        : "No private courses on the ballot yet. Choose Public or Both.";
+        : "No courses on the ballot here yet.";
       document.getElementById("startbtn").disabled = !n;
       document.getElementById("mode-note").textContent = S.mode === "course"
         ? "Open each course and tick the holes that are your favorite for that number."
@@ -202,7 +259,7 @@
       document.querySelectorAll(`#${id} button`).forEach((x) => x.setAttribute("aria-pressed", x === b));
       notes();
     });
-    wire("access", "access"); wire("mode", "mode"); notes();
+    wire("mode", "mode"); notes();
     document.getElementById("startbtn").addEventListener("click", () => go("#vote"));
   }
 
@@ -210,7 +267,7 @@
   function renderByCourse() {
     const list = visibleCourses();
     app.innerHTML = `
-      <h1>${S.access === "both" ? "All" : S.access === "public" ? "Public" : "Private"} courses in ${REGION}</h1>
+      <h1>${S.access === "public" ? "Public" : "Private"} courses in ${region()}</h1>
       <p class="muted">Tap a course to see its 18 holes. Pick one favorite for each hole number across all courses.
         <a href="#" id="switch">Switch to voting by hole</a></p>
       ${progressHtml()}
@@ -250,7 +307,7 @@
           <span class="idx">· Index ${h.handicap}</span></div>
         <p class="desc">${esc(h.description)}</p>
         <label class="check fav ${on ? "on" : ""}"><input type="checkbox" data-fav="${h.number}" ${on ? "checked" : ""}>
-          <span>Yes. This is my favorite ${holeName(h.number)} in ${REGION}.</span></label>${other}
+          <span>Yes. This is my favorite ${holeName(h.number)} in ${region()}.</span></label>${other}
       </div>`;
   }
   function rerenderCourses(id) {
@@ -342,7 +399,7 @@
           <span>${fav ? "★" : "›"}</span></summary>
         <div class="inner">
           <p class="desc">${esc(h.description)}</p>
-          ${opt("fav", `Yes. This is my favorite ${holeName(n)} in ${REGION}.`, fav, "fav")}
+          ${opt("fav", `Yes. This is my favorite ${holeName(n)} in ${region()}.`, fav, "fav")}
         </div>
       </details>`;
   }
@@ -385,7 +442,7 @@
     };
     app.innerHTML = `
       <h1>${first}'s Dream 18</h1>
-      <p class="lede">${REGION}${favCount() < 18 ? ` · <a href="#vote">${18 - favCount()} hole${18 - favCount() > 1 ? "s" : ""} still to pick</a>` : " · Complete!"}</p>
+      <p class="lede">${region()}${favCount() < 18 ? ` · <a href="#vote">${18 - favCount()} hole${18 - favCount() > 1 ? "s" : ""} still to pick</a>` : " · Complete!"}</p>
       <div class="totals">
         <div><b>${favCount()}/18</b>holes picked</div>
         <div><b>${par || "–"}</b>par</div>
@@ -452,14 +509,14 @@
   }
 
   function shareText(par, yds) {
-    return `I just built my Dream 18 from the best holes in ${REGION}${par ? ` (par ${par}, ${fmt(yds)} yards)` : ""}. Which holes would make yours? ⛳`;
+    return `I just built my Dream 18 from the best holes in ${region()}${par ? ` (par ${par}, ${fmt(yds)} yards)` : ""}. Which holes would make yours? ⛳`;
   }
   function wireShare(rows, par, yds) {
     const text = shareText(par, yds);
     const list = rows.filter((r) => r.c).map((r) => `#${r.n}  ${r.c.name} (${r.h.yards} yd par ${r.h.par})`).join("\n");
     wireShareButtons({
       surveyId: "dream18", picks: S.favs, title: "My Dream 18", text,
-      mailSubject: "My Dream 18 in " + REGION,
+      mailSubject: "My Dream 18 in " + region(),
       mailBody: (url) => text + "\n\n" + list + "\n\nSee it and build yours: " + url,
       makeImage: () => drawCard(rows, par, yds), filename: "my-dream-18.png",
     });
@@ -527,7 +584,7 @@
     g.fillStyle = "#fff"; g.textAlign = "center";
     g.font = "bold 72px -apple-system, Helvetica, Arial, sans-serif"; g.fillText(`${S.user.name.split(" ")[0]}'s Dream 18`, W / 2, 120);
     g.font = "36px -apple-system, Helvetica, Arial, sans-serif"; g.fillStyle = "#d9e8dd";
-    g.fillText(`${REGION}${par ? `  ·  Par ${par}  ·  ${fmt(yds)} yds` : ""}`, W / 2, 180);
+    g.fillText(`${region()}${par ? `  ·  Par ${par}  ·  ${fmt(yds)} yds` : ""}`, W / 2, 180);
     g.textAlign = "left";
     const rowH = 50, top = 285;
     rows.forEach((r, i) => {
@@ -586,6 +643,7 @@
     app.innerHTML = `
       <h1>Pick a survey</h1>
       <p class="lede">Hi ${esc(S.user.name.split(" ")[0])}! Vote in as many as you like: each one has its own community leaderboard.</p>
+      <a class="where-bar" href="#where"><span><b>${region()}</b> · ${S.access === "public" ? "Public" : "Private"} courses</span><span class="where-change">Change</span></a>
       <div class="menu">
         ${SURVEYS.map((s) => `
           <a class="menu-card ${s.id === "dream18" ? "feature" : ""}" href="${href(s)}">
@@ -594,7 +652,7 @@
             <span class="menu-status ${status(s) === "Not started" ? "" : "started"}">${status(s)}</span>
           </a>`).join("")}
       </div>
-      <p class="muted small">Courses: public courses in ${REGION}. Tick “Never played it” on any course to hide it from every survey.</p>`;
+      <p class="muted small">Tick “Never played it” on any course to hide it from every survey.</p>`;
   }
 
   // ---------- one Top 5 survey ----------
@@ -750,7 +808,7 @@
     app.innerHTML = `
       <p class="crumbs"><a href="#menu">‹ All surveys</a></p>
       <h1>${first}'s ${esc(s.title.replace(/^5 /, "Top 5 "))}</h1>
-      <p class="lede">${REGION}</p>
+      <p class="lede">${region()}</p>
       <ol class="slots result">${[1, 2, 3, 4, 5].map((r) => `<li class="${sv.ranks[r] ? "filled" : ""}"><span class="slot-n">#${r}</span>
         <span class="slot-text">${sv.ranks[r] ? esc(holeText(sv.ranks[r])) : "<i>No pick</i>"}</span></li>`).join("")}</ol>
       <p class="small muted" id="savestatus">Saving…</p>
@@ -768,10 +826,10 @@
       <a class="btn block" href="#menu" style="margin-top:10px">Try another survey</a>`;
 
     const list = [1, 2, 3, 4, 5].filter((r) => sv.ranks[r]).map((r) => `#${r} ${holeText(sv.ranks[r])}`);
-    const text = `My ${s.title.replace(/^5 /, "top 5 ").toLowerCase()} in ${REGION}. Agree? Cast your own vote ⛳`;
+    const text = `My ${s.title.replace(/^5 /, "top 5 ").toLowerCase()} in ${region()}. Agree? Cast your own vote ⛳`;
     wireShareButtons({
       surveyId: id, picks: sv.ranks, title: s.title, text,
-      mailSubject: `My ${s.title} in ${REGION}`,
+      mailSubject: `My ${s.title} in ${region()}`,
       mailBody: (url) => text + "\n\n" + list.join("\n") + "\n\nSee them and vote: " + url,
       makeImage: () => drawTop5Card(s, sv), filename: `my-${id}.png`,
     });
@@ -800,7 +858,7 @@
     g.fillStyle = "#0b1f45"; g.fillRect(0, 0, W, H);
     g.fillStyle = "#fff"; g.textAlign = "center";
     g.font = "bold 66px -apple-system, Helvetica, Arial, sans-serif"; g.fillText(`${S.user.name.split(" ")[0]}'s ${s.title.replace(/^5 /, "Top 5 ")}`.slice(0, 34), W / 2, 150);
-    g.font = "36px -apple-system, Helvetica, Arial, sans-serif"; g.fillStyle = "#d9e8dd"; g.fillText(REGION, W / 2, 210);
+    g.font = "36px -apple-system, Helvetica, Arial, sans-serif"; g.fillStyle = "#d9e8dd"; g.fillText(region(), W / 2, 210);
     [1, 2, 3, 4, 5].forEach((r, i) => {
       const y = 290 + i * 170;
       g.fillStyle = "#eef3ea"; roundRect(g, 70, y, W - 140, 140, 24); g.fill();
