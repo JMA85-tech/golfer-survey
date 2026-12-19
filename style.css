@@ -28,7 +28,7 @@ button, input, select { font: inherit; }
        border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between;
        padding: 10px 20px; position: sticky; top: 0; z-index: 10; }
 .brand { display: inline-flex; align-items: center; text-decoration: none; }
-.brand img { height: 36px; width: auto; display: block; }
+.brand img { height: 42px; width: auto; display: block; }
 .top nav { display: flex; gap: 4px; }
 .top nav a { color: var(--ink); text-decoration: none; font-size: 14px; font-weight: 600; padding: 8px 12px; border-radius: 8px; }
 .top nav a:hover { background: var(--bg); }
@@ -186,7 +186,7 @@ table.score td.empty { color: #9aa3b0; font-style: italic; }
 .crumbs a:hover { color: var(--navy); }
 
 /* top-5 slots */
-.slots-wrap { position: sticky; top: 57px; z-index: 5; background: var(--bg); padding: 8px 0 2px; }
+.slots-wrap { position: sticky; top: 63px; z-index: 5; background: var(--bg); padding: 8px 0 2px; }
 .slots { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 6px; }
 .slots li { display: flex; align-items: center; gap: 10px; background: #fff; border: 1px dashed var(--line-2); border-radius: 10px; padding: 8px 12px; min-height: 44px; }
 .slots li.filled { border: 1px solid var(--green); background: var(--green-soft); }
